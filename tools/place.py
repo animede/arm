@@ -31,6 +31,7 @@ SCH, PCB = REPO / "arm.kicad_sch", REPO / "arm.kicad_pcb"
 # placement.md 3 章の配置。(x, y, 回転) [mm]。基板は 95 x 70、原点は左上。
 # y は下向き。**外形は (0,0)-(95,70)**。取付穴は四隅の (3.5, 3.5) 等。
 OX, OY = 0.0, 0.0            # 外形の左上
+NEAR_MM = 12.0               # 受動部品を寄せる半径。超えたら半田面へ
 W, H = 95.0, 70.0
 
 def P(x, y, rot=0):
@@ -83,8 +84,10 @@ FIXED = {
     "J1":  P(76, 60, 90),
     "U1":  P(70, 48),            # TPS2052B x 66.9-73.2 / y 46.2-49.8
     # --- 右辺: 操作系とデバッグ ---
-    "SW2": P(88, 20),            # ウェイクアップ
-    "SW3": P(88, 28),            # リセット
+    # H2 (91.5, 3.5) 周辺が空いていたので釦を上へ寄せ、
+    # 空いた y 22-32 を受動部品の置き場にする。
+    "SW2": P(86, 11),            # ウェイクアップ y  7.6-14.4
+    "SW3": P(86, 18),            # リセット      y 14.6-21.4
     "J9":  P(88, 42),            # デバッグ 2x5 (縦のまま) y 35.1-48.9
     "J10": P(88, 55),            # Console/Reset y 50.7-59.4
 }
@@ -347,37 +350,61 @@ def main():
             nth += 1
     print(f"  放熱パッド {nth} 個の裏面を占有済みにした")
 
-    # 2) 残りを「同じネットを共有する固定部品」の近くへ
-    anchor = {}
-    for ref in CLUSTER_ORDER:
-        if ref not in loaded:
-            continue
-        pos = loaded[ref].GetPosition()
-        anchor[ref] = (pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y))
+    # 2) 残りを「共有するネットのパッドの重心」の近くへ
+    #
+    # **以前はネット共有数の多い IC に寄せていたが、GND が全部品で共有される
+    # ため寄せ先が MPU に偏り、平均 28mm も離れていた。**
+    # 固定部品の**パッド座標**を使い、GND を除いて重心を出す方式にする。
+    GNDISH = {"GND", "/GND"}
+    net_pads = {}                    # ネット -> [(x, y)] (固定部品のパッドのみ)
+    for ref in placed:
+        fp = loaded[ref]
+        for pad in fp.Pads():
+            n = net_of.get((ref, pad.GetNumber()))
+            if not n or n in GNDISH:
+                continue
+            c = pad.GetCenter()
+            net_pads.setdefault(n, []).append(
+                (pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)))
+
     ref_nets = {}
     for name, pins in nets.items():
         for r, _ in pins:
             ref_nets.setdefault(r, set()).add(name)
 
-    unplaced, back = [], []
+    unplaced, back, far = [], [], []
     rest = [r for r in loaded if r not in placed]
     # ピンの多い順に置く (大きい部品を先に確保する)
     rest.sort(key=lambda r: -len(list(loaded[r].Pads())))
     for ref in rest:
-        my = ref_nets.get(ref, set())
-        best, score = None, -1
-        for ic, xy in anchor.items():
-            s = len(my & ref_nets.get(ic, set()))
-            if s > score:
-                best, score = xy, s
-        cx, cy = best if best else (OX + W / 2, OY + H / 2)
-        if placer.try_near(loaded[ref], cx, cy):
+        pts = []
+        for n in ref_nets.get(ref, set()):
+            pts += net_pads.get(n, [])
+        if pts:
+            cx = sum(p[0] for p in pts) / len(pts)
+            cy = sum(p[1] for p in pts) / len(pts)
+        else:
+            cx, cy = OX + W / 2, OY + H / 2
+        # **まず狭い半径だけ探す。** 半径 60mm で探すと、近くが埋まった時点で
+        # 基板の反対側まで飛んでしまい、平均 25mm も離れていた。
+        if placer.try_near(loaded[ref], cx, cy, rmax=NEAR_MM):
             continue
-        # 表に入らない受動部品は半田面へ回す (ハウスルール 6)
+        # 表の近傍が埋まっていたら**半田面の同じ位置**へ回す (ハウスルール 6)。
+        # 真裏なら配線は短いままで済む。
+        if ref[0] in "RCLD":
+            placer.to_back(loaded[ref])
+            if placer.try_near(loaded[ref], cx, cy, rmax=NEAR_MM, side="B"):
+                back.append(ref)
+                continue
+            placer.to_back(loaded[ref])          # 表に戻す
+        # それでも駄目なら範囲を広げる (遠くなるので件数を記録する)
+        if placer.try_near(loaded[ref], cx, cy):
+            far.append(ref)
+            continue
         if ref[0] in "RCLD":
             placer.to_back(loaded[ref])
             if placer.try_near(loaded[ref], cx, cy, side="B"):
-                back.append(ref)
+                back.append(ref); far.append(ref)
                 continue
         unplaced.append(ref)
 
@@ -393,6 +420,9 @@ def main():
     print(f"  固定座標 {len(placed)} 個 / 表面に自動配置 "
           f"{len(rest)-len(unplaced)-len(back)} 個 / **半田面 {len(back)} 個** "
           f"/ 置けなかった {len(unplaced)} 個")
+    if far:
+        print(f"  ** {NEAR_MM:.0f}mm 以内に置けず遠くなった: {len(far)} 個 "
+              f"({', '.join(far[:12])}{' ...' if len(far) > 12 else ''}) **")
     if unplaced:
         print(f"  置けなかった: {', '.join(unplaced[:25])}")
 
