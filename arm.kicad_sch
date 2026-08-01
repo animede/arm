@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "8f8e8324-54f5-4f0c-b74d-a9010475dbd0")
+	(uuid "50212871-7040-4484-9a5b-38f5a2f092e7")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -21,7 +21,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "6be6ac8d-3770-4f78-a121-8eeabff2f5eb")
+		(uuid "d600b662-2dac-49ed-a757-a7bc7abfb527")
 		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
 			(at 25.4 24.7 0)
 			(effects
@@ -42,7 +42,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "2")
 				)
 			)
@@ -59,7 +59,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "54126a23-ba7e-4ab6-aa79-d69e8999fc1d")
+		(uuid "d8732771-4e40-497f-808c-94c9158e35d3")
 		(property "Sheetname" "2. PMIC STPMIC25D"
 			(at 25.4 54.699999999999996 0)
 			(effects
@@ -80,7 +80,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "3")
 				)
 			)
@@ -97,7 +97,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "82befaa2-eaa3-42b8-b6c0-90245a584a83")
+		(uuid "c89f2246-3764-4a33-935d-280749b07fbf")
 		(property "Sheetname" "3. STM32MP255 電源ピン"
 			(at 25.4 84.7 0)
 			(effects
@@ -118,7 +118,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "4")
 				)
 			)
@@ -135,7 +135,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "68a699d6-f1a8-4e2e-aefd-f965142cd48f")
+		(uuid "670eeeef-45d6-4f89-a240-28100bb644a5")
 		(property "Sheetname" "4. LPDDR4 MT53E1G16D1 (16bit)"
 			(at 25.4 114.7 0)
 			(effects
@@ -156,7 +156,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "5")
 				)
 			)
@@ -173,7 +173,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "f35b348c-96aa-4b5f-9bdf-7d637b561cc1")
+		(uuid "c56374a2-57dd-432a-8cdc-302d473a692c")
 		(property "Sheetname" "5. STM32MP255 I/O ポート"
 			(at 25.4 144.70000000000002 0)
 			(effects
@@ -194,7 +194,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "6")
 				)
 			)
@@ -211,7 +211,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "998ff5c2-70ca-4a5c-99e6-11aac61c7fb7")
+		(uuid "db416c57-e6df-4067-8d77-882cf8facd24")
 		(property "Sheetname" "6. 拡張ヘッダ (RPi 40pin 配置互換)"
 			(at 25.4 174.70000000000002 0)
 			(effects
@@ -232,7 +232,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "7")
 				)
 			)
@@ -249,7 +249,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "f89e15ab-289e-43bf-a3ff-333867602846")
+		(uuid "cc027dd1-546b-431a-b76f-562adc05621d")
 		(property "Sheetname" "7. USB Type-A x2 と ESD 保護"
 			(at 25.4 204.70000000000002 0)
 			(effects
@@ -270,7 +270,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "8")
 				)
 			)
@@ -287,7 +287,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "b284cac9-3fcc-402b-90e1-710d8f42bafa")
+		(uuid "26813fd6-8a27-4a52-a6ad-955b20ef3c08")
 		(property "Sheetname" "8. QSPI NOR W25Q128JVSIQ"
 			(at 25.4 234.70000000000002 0)
 			(effects
@@ -308,7 +308,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "9")
 				)
 			)
@@ -325,7 +325,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "0dac7881-5349-463e-91c6-09d402793bd9")
+		(uuid "fa43f946-3a4e-44b0-b971-e0a07d1294dd")
 		(property "Sheetname" "9. Ethernet RTL8211F(I)-CG"
 			(at 25.4 264.7 0)
 			(effects
@@ -346,7 +346,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "10")
 				)
 			)
@@ -363,7 +363,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "3ce20758-5462-40de-b893-5c18685b19fe")
+		(uuid "dbc94ce9-f43e-4815-b093-39fb26936751")
 		(property "Sheetname" "10. HDMI LT8912B + TPD12S016"
 			(at 25.4 294.7 0)
 			(effects
@@ -384,7 +384,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "11")
 				)
 			)
@@ -401,7 +401,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "230789a1-ee8b-4596-83dd-f987449d6a40")
+		(uuid "0d455916-c327-4c86-8dc4-84820371c20d")
 		(property "Sheetname" "11. ストレージ eMMC / microSD"
 			(at 25.4 324.7 0)
 			(effects
@@ -422,7 +422,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/8f8e8324-54f5-4f0c-b74d-a9010475dbd0"
+				(path "/50212871-7040-4484-9a5b-38f5a2f092e7"
 					(page "12")
 				)
 			)

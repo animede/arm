@@ -437,9 +437,11 @@ def sheet03():
     P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
               "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
               300, 120, u2, 2))
-    # V08CAP は内部 0.8V レギュレータの安定化コンデンサ (値は要確定)
-    P.append(("C200", "Device:C", "TBD (要確定)",
-              "Capacitor_SMD:C_0402_1005Metric", 420, 40,
+    # V08CAP は内部 0.8V レギュレータの安定化コンデンサ。10uF。
+    # 0.1uF 超なのでハウスルール 17 のサイズ指定対象外。
+    # 10uF を 0402 で持つと DC バイアスで実効容量が落ちるので 0805 にする。
+    P.append(("C200", "Device:C", "10uF/6.3V",
+              "Capacitor_SMD:C_0805_2012Metric", 420, 40,
               {"1": "V08CAP", "2": "GND"}))
 
     # ユニット 7 (専用ピン)。PMIC との制御線がここにあるので電源シートに置く。
@@ -480,14 +482,14 @@ def sheet03():
                   "Resistor_SMD:R_0402_1005Metric", 700, 60 + i * 20,
                   {"1": f"BOOT{i}_SW", "2": "VDD"}))
     # HSE 水晶 25MHz。DS14285 Table 42 の fHSE = 16〜48MHz に収まる。
-    # 負荷容量は水晶の CL が決まらないと算出できない (CL = C/2 + Cstray)。
+    # 負荷容量 10pF。CL = C/2 + Cstray なので **CL 約 8pF の水晶**を選ぶこと
+    # (Cstray を 3pF と見た場合)。水晶の MPN 選定時にここを再確認する。
     P.append(("Y1", "Device:Crystal", "25MHz",
               "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 640, 160,
               {"1": "OSC_IN", "2": "OSC_OUT"}))
     for k, (r, n) in enumerate((("C25", "OSC_IN"), ("C26", "OSC_OUT"))):
-        P.append((r, "Device:C", "要確定 (水晶の CL から算出)",
-                  "Capacitor_SMD:C_0402_1005Metric", 560 + k * 40, 170,
-                  {"1": n, "2": "GND"}))
+        P.append((r, "Device:C", "10pF/50V C0G", "Capacitor_SMD:C_0402_1005Metric",
+                  560 + k * 40, 170, {"1": n, "2": "GND"}))
     # UART ブート時に TX が浮くのを防ぐプルアップ (ST の推奨)
     P.append(("R25", "Device:R", "10k",
               "Resistor_SMD:R_0402_1005Metric", 700, 160,
@@ -833,8 +835,8 @@ def sheet09():
     P.append(("C325", "Device:C", "10uF/16V",
               "Capacitor_SMD:C_0805_2012Metric", 340, 310,
               {"1": "+3V3", "2": "GND"}))
-    # RSET (外部基準抵抗)。**値がデータシート抜粋に無い。要確認**
-    P.append(("R70", "Device:R", "TBD (要確認)", R0402, 60, 340,
+    # RSET (外部基準抵抗) 2.43k 1%
+    P.append(("R70", "Device:R", "2.43k/1%", R0402, 60, 340,
               {"1": "PHY_RSET", "2": "GND"}))
     # RJ45 (マグネティクス内蔵)。型番未定なので汎用 8 ピンで置く
     P.append(("#FLG40", "power:PWR_FLAG", "PWR_FLAG", "", 460, 200,
@@ -887,7 +889,7 @@ def sheet10():
               "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 140, 400,
               {"1": "LT_XTALI", "2": "LT_XTALO"}))
     for k, (r, n) in enumerate((("C420", "LT_XTALI"), ("C421", "LT_XTALO"))):
-        P.append((r, "Device:C", "要確定 (水晶の CL から算出)", C0402,
+        P.append((r, "Device:C", "10pF/50V C0G", C0402,
                   60 + k * 40, 440, {"1": n, "2": "GND"}))
     for i in range(6):
         P.append((f"C4{i+1:02d}", "Device:C", "0.1uF/6.3V", C0402,
