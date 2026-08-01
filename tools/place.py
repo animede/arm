@@ -63,9 +63,12 @@ FIXED = {
     "U50": P(54,  9),            # eMMC    x 47.2-60.8 / y  1.5-16.6
     "SW1": P(70,  8),            # BOOT DIP x 64.2-75.9 / y 1.5-14.5
     # --- 中央: MPU。右に DDR、下に PMIC ---
-    "U3":  P(38, 32),            # x 29.0-47.1 / y 23.0-41.1
-    "U4":  P(60, 32),            # LPDDR4 x 54.0-66.1 / y 23.7-40.3 (MPU と 6.9mm)
-    "U2":  P(38, 47),            # STPMIC25D x 34.5-41.6 / y 43.5-50.6
+    "U3":  P(52, 32),            # x 43.0-61.1 / y 23.0-41.1 (右へ寄せた)
+    "U4":  P(72, 32),            # LPDDR4 x 66.0-78.1 (MPU と 4.9mm)
+    # **STPMIC25D は J1/F1 の上、左中央の空きエリアへ。**
+    # 6 層なので VDDCORE などは内層プレーンで配れる。MPU の真下に置く必然性より
+    # +5V 4A の入力経路を短くする方が有利 (J1->U2 38.6mm -> 17mm)。
+    "U2":  P(20, 44),            # STPMIC25D x 16.5-23.6 / y 40.5-47.6
     # **U20 (QSPI NOR) は固定しない。** microSD を DM3AT (15.8x17.8mm) に
     # 変えて上辺に居場所が無くなったので、MPU の NOR ボール近傍へ自動配置させる。
     # --- 左上: HDMI 系 ---
@@ -73,19 +76,25 @@ FIXED = {
     "U41": P(25.5, 18),          # TPD12S016 x 21.6-29.4 / y 13.8-22.2
     "Y4":  P(16, 28),            # LT8912B 水晶
     # --- MPU の左: 水晶 ---
-    "Y1":  P(24, 27),            # HSE
-    "Y2":  P(24, 32),            # LSE
+    "Y1":  P(39, 26),            # HSE (MPU の左)
+    "Y2":  P(39, 31),            # LSE (MPU の左)
     # --- 左下: Ethernet ---
-    "U30": P(20, 47),            # RTL8211F x 16.4-23.7 / y 43.4-50.7
-    "Y3":  P(28, 47),            # PHY 水晶
+    "U30": P(70, 46),            # RTL8211F。RJ45 の真上、MPU の右下
+    "Y3":  P(62, 46),            # PHY 水晶
     # --- 下辺 ---
-    "J40": P(20, 60),            # RJ45   x 10.2-29.9 / y 51.6-68.4
-    "J31": P(40, 60),            # USB #1 x 31.4-48.7
-    "J32": P(58, 60),            # USB #2 x 49.4-66.7
+    "J40": P(70, 60),            # RJ45 を右下へ (PHY を MPU に近づけるため)
+    "J31": P(32, 60),            # USB #1
+    "J32": P(50, 60),            # USB #2
     # DC ジャック: 開口が素で -X なので 90 度回して +Y に向ける。
     # 回すと 11.6x16.1 と縦長になるので y を 1mm 上げて基板内に収める。
-    "J1":  P(76, 60, 90),
-    "U1":  P(70, 48),            # TPS2052B x 66.9-73.2 / y 46.2-49.8
+    "J1":  P(15, 60, 90),        # DC ジャックを左下へ
+    # ヒューズは**入口に置く**。J1 のパッド (y 52 付近) の真上、U2 との間。
+    "F1":  P(20, 49.6),
+    "U1":  P(40, 41),            # TPS2052B。USB コネクタの上
+    # USB は MPU -> チョーク -> ESD -> コネクタの順に並べる。
+    # **ESD はサージの入口であるコネクタに最も近い位置**に置く (schematic-design.md 6)。
+    "L90": P(35, 48), "U110": P(29, 48),   # USB #1 (J31 は x 23.4-40.7)
+    "L91": P(41, 48), "U120": P(46, 48),   # USB #2 (J32 は x 41.4-58.7)
     # --- 右辺: 操作系とデバッグ ---
     # H2 (91.5, 3.5) 周辺が空いていたので釦を上へ寄せ、
     # 空いた y 22-32 を受動部品の置き場にする。
@@ -418,14 +427,25 @@ def main():
     unplaced, back, far = [], [], []
     rest = [r for r in loaded if r not in placed]
     # ピンの多い順に置く (大きい部品を先に確保する)
-    rest.sort(key=lambda r: -len(list(loaded[r].Pads())))
+    # ピンの多い順。ただし**信号ネットで固定部品に届かない部品は後回し**にする。
+    # 先に上流 (抵抗など) が置かれてから寄せ先を決めたい。
+    def has_target(r):
+        return any(n in net_pads for n in ref_nets.get(r, set()))
+    # **インダクタを最優先。** スイッチング電源のインダクタは di/dt が大きく、
+    # IC から離すとループ面積が増えてノイズ源になる。先に場所を確保する。
+    rest.sort(key=lambda r: (not has_target(r), r[0] != "L",
+                             -len(list(loaded[r].Pads()))))
     for ref in rest:
-        pts = []
-        for n in ref_nets.get(ref, set()):
-            pts += net_pads.get(n, [])
+        # **最も接続数の少ないネットを狙う。**
+        # 全ネットの重心にすると、インダクタが VOUT (負荷 IC 側) に引かれて
+        # スイッチングノードから離れる (L1 が PMIC から 24mm 離れていた)。
+        cand = [(len(nets[n]), n) for n in ref_nets.get(ref, set())
+                if n in net_pads]
+        pts = net_pads[min(cand)[1]] if cand else []
         if not pts:                       # 信号ネットが無い = デカップリング等
-            for n in ref_nets.get(ref, set()):
-                pts += rail_pads.get(n, [])
+            cand = [(len(nets[n]), n) for n in ref_nets.get(ref, set())
+                    if n in rail_pads]
+            pts = rail_pads[min(cand)[1]] if cand else []
         if pts:
             cx = sum(p[0] for p in pts) / len(pts)
             cy = sum(p[1] for p in pts) / len(pts)
@@ -433,19 +453,35 @@ def main():
             cx, cy = OX + W / 2, OY + H / 2
         # **まず狭い半径だけ探す。** 半径 60mm で探すと、近くが埋まった時点で
         # 基板の反対側まで飛んでしまい、平均 25mm も離れていた。
+        def register(r):
+            """置いた部品のパッドも寄せ先に加える。
+
+            **「LED -> 抵抗 -> PHY」のように固定部品まで 1 段で届かない
+            部品**は、間の抵抗が置かれて初めて寄せ先が決まる。
+            これをやらないと電源レールの重心 (基板中央) に落ちる。
+            """
+            for pd in loaded[r].Pads():
+                n2 = net_of.get((r, pd.GetNumber()))
+                if not n2 or n2 in RAILS:
+                    continue
+                c2 = pd.GetCenter()
+                net_pads.setdefault(n2, []).append(
+                    (pcbnew.ToMM(c2.x), pcbnew.ToMM(c2.y)))
+
         if placer.try_near(loaded[ref], cx, cy, rmax=NEAR_MM):
+            register(ref)
             continue
         # 表の近傍が埋まっていたら**半田面の同じ位置**へ回す (ハウスルール 6)。
         # 真裏なら配線は短いままで済む。
         if placer.may_go_back(ref, loaded[ref]):
             placer.to_back(loaded[ref])
             if placer.try_near(loaded[ref], cx, cy, rmax=NEAR_MM, side="B"):
-                back.append(ref)
+                back.append(ref); register(ref)
                 continue
             placer.to_front(loaded[ref])
         # それでも駄目なら範囲を広げる (遠くなるので件数を記録する)
         if placer.try_near(loaded[ref], cx, cy):
-            far.append(ref)
+            far.append(ref); register(ref)
             continue
         if placer.may_go_back(ref, loaded[ref]):
             placer.to_back(loaded[ref])
