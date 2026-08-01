@@ -416,18 +416,30 @@ def sheet03():
               "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
               480, 120, u7, 7))
 
-    # BOOT0..3 のストラップ。
-    # !! どの組み合わせがどのブート元に対応するかはリファレンスマニュアル待ち !!
-    # ここでは「プルダウンで確定させる」構造だけを置く。実装する抵抗の位置
-    # (GND 側 / VDD 側) は RM でエンコードを確認してから決める。
+    # BOOT[3:0] ストラップ (AN5489 Rev 6 Figure 8)。
+    # MPU 側に内蔵プルダウン (RPD) があるので外付けプルダウンは不要。
+    # 1 にするときだけ VDD へ 1k + スイッチで引く。
+    # Cortex-A35 master / OTP 既定 (0b00) での対応 (同 Table 11):
+    #   0 = UART/USB リカバリ / 1 = SD-Card / 2 = e-MMC / 4 = Serial NOR / 15 = リカバリ
+    P.append(("SW1", "Switch:SW_DIP_x04", "BOOT[3:0]",
+              "Button_Switch_SMD:SW_DIP_SPSTx04_Slide_9.78x12.34mm_W8.61mm_P2.54mm",
+              640, 60,
+              {"1": "BOOT0_SW", "8": "BOOT0",
+               "2": "BOOT1_SW", "7": "BOOT1",
+               "3": "BOOT2_SW", "6": "BOOT2",
+               "4": "BOOT3_SW", "5": "BOOT3"}))
     for i in range(4):
-        P.append((f"R2{i}", "Device:R", "10k (RM 確認後に確定)",
-                  "Resistor_SMD:R_0402_1005Metric", 640, 60 + i * 20,
-                  {"1": f"BOOT{i}", "2": "GND"}))
+        P.append((f"R2{i}", "Device:R", "1k",
+                  "Resistor_SMD:R_0402_1005Metric", 700, 60 + i * 20,
+                  {"1": f"BOOT{i}_SW", "2": "VDD"}))
     # HSE 水晶。周波数は RM の supported frequencies を確認して確定する
     P.append(("Y1", "Device:Crystal", "TBD MHz (要確定)",
               "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 640, 160,
               {"1": "OSC_IN", "2": "OSC_OUT"}))
+    # UART ブート時に TX が浮くのを防ぐプルアップ (ST の推奨)
+    P.append(("R25", "Device:R", "10k",
+              "Resistor_SMD:R_0402_1005Metric", 700, 160,
+              {"1": "UART5_TX", "2": "VDD"}))
     # LSE 水晶 32.768kHz (RTC 用)。周波数は規格で一意
     P.append(("Y2", "Device:Crystal", "32.768kHz",
               "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", 640, 200,

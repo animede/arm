@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "fc97ed07-2928-4661-a06b-7d5074abdc7f")
+	(uuid "bc5757fb-16cd-4716-b6fe-d48f62ec9764")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -21,7 +21,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "b06bb3b7-b752-4ef2-bbdc-3c5caf5acbbd")
+		(uuid "c9ea0c3f-d39a-4066-8849-5a87cc289c34")
 		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
 			(at 25.4 24.7 0)
 			(effects
@@ -42,7 +42,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
 					(page "2")
 				)
 			)
@@ -59,7 +59,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "09a5e747-2b08-497a-9bc7-95b27350e824")
+		(uuid "c90bf604-5e88-4922-b923-95300ef0ae18")
 		(property "Sheetname" "2. PMIC STPMIC25D"
 			(at 25.4 54.699999999999996 0)
 			(effects
@@ -80,7 +80,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
 					(page "3")
 				)
 			)
@@ -97,7 +97,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "7ad3ccd5-4c58-45c3-93f3-14d80ba47acb")
+		(uuid "1ea5802a-6c6e-443b-a5f2-8909c21e0ead")
 		(property "Sheetname" "3. STM32MP255 電源ピン"
 			(at 25.4 84.7 0)
 			(effects
@@ -118,7 +118,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
 					(page "4")
 				)
 			)
