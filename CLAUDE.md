@@ -15,6 +15,8 @@ stderr に出るが無害。出力を파이プで受け渡すときは `2>/dev/n
 ## ディレクトリ
 
 - `docs/pcb/` — 設計規約。`layout-rules.md` の「ルール間の衝突」を必ず先に読む
+- `docs/pcb/routing.md` — 配線の手順・**判断に使った数値とその計測方法**・
+  自作ルータの限界。数値は `python3 tools/measure.py` で測り直せる
 - `docs/pcb/net-currents.csv` — 配線幅・ビア数判定に使う電流の宣言
 - `docs/pcb/datasheets/` — 指定部品のデータシート
 - `fab/` — ジョブセットと製造データ出力設定
