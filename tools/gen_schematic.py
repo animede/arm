@@ -605,6 +605,7 @@ PORT_NETS = {
     "PF3": "PHY_RSTN",                             # RTL8211F リセット
     "PI7": "HDMI_CT_HPD", "PI6": "HDMI_LS_OE",     # TPD12S016
     "PI0": "LT8912B_RSTN", "PI2": "HDMI_HPD",      # LT8912B / HPD 入力
+    "PI3": "SD_CD", "PI4": "EMMC_RSTN",            # カード検出 / eMMC リセット
     # --- 拡張ヘッダ GPIO 8 本 (pin-assignment.md 10章) ---
     "PG14": "GPIO1", "PG9": "GPIO2", "PG10": "GPIO3", "PG11": "GPIO4",
     "PF14": "GPIO5", "PG7": "GPIO6", "PG12": "GPIO7", "PF13": "GPIO8",
@@ -878,6 +879,77 @@ def sheet10():
     return P
 
 
+def sheet11():
+    """ストレージ: eMMC と microSD — schematic-design.md 7章"""
+    C0402 = "Capacitor_SMD:C_0402_1005Metric"
+    R0402 = "Resistor_SMD:R_0402_1005Metric"
+    P = []
+    # --- eMMC (SDMMC2, 8bit HS400) ---
+    sig = {"A3": "EMMC_D0", "A4": "EMMC_D1", "A5": "EMMC_D2",
+           "B2": "EMMC_D3", "B3": "EMMC_D4", "B4": "EMMC_D5",
+           "B5": "EMMC_D6", "B6": "EMMC_D7",
+           "M5": "EMMC_CMD", "M6": "EMMC_CK",
+           "H5": "EMMC_DS", "K5": "EMMC_RSTN"}
+    # VCC=3.3V / VCCQ=1.8V。注記 2 より VCC/VCCQ/VSS/VSSQ は全ボール接続する
+    pwr = {}
+    for b, n in [("E6", "VCC_EMMC"), ("F5", "VCC_EMMC"), ("J10", "VCC_EMMC"),
+                 ("K9", "VCC_EMMC"),
+                 ("C6", "VDDIO_EMMC"), ("M4", "VDDIO_EMMC"),
+                 ("N4", "VDDIO_EMMC"), ("P3", "VDDIO_EMMC"), ("P5", "VDDIO_EMMC"),
+                 ("A6", "GND"), ("E7", "GND"), ("G5", "GND"), ("H10", "GND"),
+                 ("J5", "GND"), ("K8", "GND"),
+                 ("C4", "GND"), ("N2", "GND"), ("N5", "GND"),
+                 ("P4", "GND"), ("P6", "GND"),
+                 ("C2", "VDDIM")]:
+        pwr[b] = n
+    P.append(("U50", "arm-symbols:MTFC16GAPALBH", "MTFC16GAPALBH-IT",
+              "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+              80, 120, sig, 1))
+    P.append(("U50", "arm-symbols:MTFC16GAPALBH", "MTFC16GAPALBH-IT",
+              "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+              220, 120, pwr, 2))
+    # VSF1..7 と RFU/NC は開放 (データシート注記 1: RFU はフローティングにする)
+    P.append(("U50", "arm-symbols:MTFC16GAPALBH", "MTFC16GAPALBH-IT",
+              "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+              360, 120, {}, 3))
+    # VDDIM は内部レギュレータ用。GND へコンデンサ
+    P.append(("C500", "Device:C", "0.1uF/6.3V", C0402, 500, 60,
+              {"1": "VDDIM", "2": "GND"}))
+    for i in range(3):
+        P.append((f"C50{i+1}", "Device:C", "0.1uF/16V", C0402, 500, 90 + i * 20,
+                  {"1": "VCC_EMMC", "2": "GND"}))
+    P.append(("C504", "Device:C", "10uF/16V",
+              "Capacitor_SMD:C_0805_2012Metric", 500, 160,
+              {"1": "VCC_EMMC", "2": "GND"}))
+    for i in range(2):
+        P.append((f"C50{5+i}", "Device:C", "0.1uF/6.3V", C0402, 560, 90 + i * 20,
+                  {"1": "VDDIO_EMMC", "2": "GND"}))
+
+    # --- microSD (SDMMC1, UHS-I) ---
+    # レベルシフタは不要。VDDIO_SDCARD (LDO8) を 3.3V/1.8V に振って切り替える
+    P.append(("J60", "Connector:Micro_SD_Card_Det1", "microSD (プッシュプッシュ)",
+              "Connector_Card:microSD_HC_Hirose_DM3D-SF", 80, 320,
+              {"1": "SD_D2", "2": "SD_D3", "3": "SD_CMD", "4": "VCC_SDCARD",
+               "5": "SD_CK", "6": "GND", "7": "SD_D0", "8": "SD_D1",
+               "9": "SD_CD", "SH": "GND"}))
+    # CMD/DAT のプルアップは VDDIO_SDCARD (信号レベルと同じ電圧) へ
+    for i, n in enumerate(["SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"]):
+        P.append((f"R9{i}", "Device:R", "10k", R0402, 220, 300 + i * 15,
+                  {"1": n, "2": "VDDIO_SDCARD"}))
+    # カード検出はカード無しで High になるようプルアップ
+    P.append(("R95", "Device:R", "10k", R0402, 220, 390,
+              {"1": "SD_CD", "2": "VDDIO_SDCARD"}))
+    for i in range(2):
+        P.append((f"C51{i}", "Device:C", "0.1uF/16V", C0402, 300, 300 + i * 20,
+                  {"1": "VCC_SDCARD", "2": "GND"}))
+    P.append(("C512", "Device:C", "10uF/16V",
+              "Capacitor_SMD:C_0805_2012Metric", 300, 350,
+              {"1": "VCC_SDCARD", "2": "GND"}))
+    P.append(("C513", "Device:C", "0.1uF/6.3V", C0402, 300, 380,
+              {"1": "VDDIO_SDCARD", "2": "GND"}))
+    return P
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
@@ -890,7 +962,8 @@ def main():
             ("07-usb", "7. USB Type-A x2 と ESD 保護", sheet07),
             ("08-nor", "8. QSPI NOR W25Q128JVSIQ", sheet08),
             ("09-ethernet", "9. Ethernet RTL8211F(I)-CG", sheet09),
-            ("10-hdmi", "10. HDMI LT8912B + TPD12S016", sheet10)]
+            ("10-hdmi", "10. HDMI LT8912B + TPD12S016", sheet10),
+            ("11-storage", "11. ストレージ eMMC / microSD", sheet11)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()
