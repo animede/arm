@@ -67,6 +67,34 @@ PARTS = {
             (41, "EPAD", "power_in", "B"),
         ],
     },
+    # TPD12S016  出典: TI SLLSE96F の 5 章 Pin Configuration and Functions。
+    # **PW (TSSOP-24) を採用**。RKT (UQFN 4.0x2.0mm) は KiCad に footprint が無く、
+    # PW なら標準品が使えるうえ TMDS のピン容量も低い (PW 1.0pF / RKT 1.2pF)。
+    "TPD12S016": {
+        "ref": "U",
+        "footprint": "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm",
+        "datasheet": "https://www.ti.com/lit/ds/symlink/tpd12s016.pdf",
+        "descr": "HDMI companion: ESD + DDC/HPD level shift + 5V load switch 55mA",
+        "halfw": 22.86,
+        "pins": [
+            # A 側 = HDMI コントローラ側 (VCCA 基準)
+            (2, "SCL_A", "bidirectional", "L"), (3, "SDA_A", "bidirectional", "L"),
+            (4, "HPD_A", "output", "L"), (1, "CEC_A", "bidirectional", "L"),
+            (5, "LS_OE", "input", "L"), (12, "CT_HPD", "input", "L"),
+            (16, "CLK+", "bidirectional", "L"), (15, "CLK-", "bidirectional", "L"),
+            (18, "D0+", "bidirectional", "L"), (17, "D0-", "bidirectional", "L"),
+            (21, "D1+", "bidirectional", "L"), (20, "D1-", "bidirectional", "L"),
+            (23, "D2+", "bidirectional", "L"), (22, "D2-", "bidirectional", "L"),
+            # B 側 = HDMI コネクタ側 (5V_OUT 基準)
+            (8, "SCL_B", "bidirectional", "R"), (9, "SDA_B", "bidirectional", "R"),
+            (10, "HPD_B", "input", "R"), (7, "CEC_B", "bidirectional", "R"),
+            (13, "5V_OUT", "power_out", "R"),
+            # 電源
+            (24, "VCCA", "power_in", "B"), (11, "VCC5V", "power_in", "B"),
+            (6, "GND", "power_in", "B"), (14, "GND", "power_in", "B"),
+            (19, "GND", "power_in", "B"),
+        ],
+    },
     "TPS2052B": {
         "ref": "U",
         "footprint": "Package_SO:HVSSOP-8-1EP_3x3mm_P0.65mm_EP1.57x1.89mm_ThermalVias",

@@ -16,7 +16,7 @@ eMMC,MTFC16GAPALBH-IT,Micron,eMMC 5.1 16GB HS400,153-ball TFBGA 11.5x13x1.1mm,VC
 NOR Flash,W25Q128JVSIQ,Winbond,Quad SPI NOR 128Mbit (16MB),SOIC-8,2.7-3.6V / 133MHz / -40..+85C,approved,ブート ROM の QREAD 133MHz と整合。WSON-8 品にすれば小型化可
 Ethernet PHY,RTL8211F(I)-CG,Realtek,10/100/1000M Ethernet transceiver RGMII,QFN-40 6x6mm 0.5mm ピッチ,3.3V / 1.0V は内蔵レギュレータ,approved,AN5489 Fig.40 が VDD=3.3V の接続例を提示
 HDMI Bridge,LT8912B,Lontium,MIPI DSI to HDMI 1.4 bridge,QFN64 7.5x7.5mm,1.8V 単一 / 1080p60 / -40..+85C,approved,DDC と HDCP 非対応。基板の動作温度上限を決めている
-HDMI Companion,TPD12S016,Texas Instruments,HDMI ESD + DDC/HPD レベル変換 + 5V ロードスイッチ,RKT (UQFN-24) 4.0x2.0mm,VCCA 1.1-3.6V / VCC5V 4.5-5.5V / 5V_OUT 55mA,approved,PW (TSSOP-24) も可。制御に GPIO 2 本 (CT_HPD / LS_OE)
+HDMI Companion,TPD12S016PWR,Texas Instruments,HDMI ESD + DDC/HPD レベル変換 + 5V ロードスイッチ,PW (TSSOP-24) 4.4x7.8mm,VCCA 1.1-3.6V / VCC5V 4.5-5.5V / 5V_OUT 55mA,approved,**PW を採用**。RKT (UQFN 4.0x2.0mm) は KiCad に footprint が無く、PW なら標準品が使えるうえ TMDS のピン容量も低い (PW 1.0pF / RKT 1.2pF)。制御に GPIO 2 本 (CT_HPD / LS_OE)
 USB Power Switch,TPS2052B,Texas Instruments,2ch USB 電源スイッチ,DGN (HVSSOP-8) または DRB (SON-8),500mA/ch 連続 / IOS 1.3A max / EN アクティブハイ,approved,SOIC-8 (D) は熱抵抗が高いので不可。DRB のみ IOC トリップ閾値を持つ
 SD ESD Protection,TPD6E05U06,Texas Instruments,6ch ESD 保護アレイ,,0.47pF / 6Gbps / IEC61000-4-2,candidate,microSD の CLK/CMD/D0-D3 用。代替 ST EMIF06-MSD03F3 (EMI フィルタ付き)
 Ethernet ESD Protection,HSP051-4M10,STMicroelectronics,MDI 差動ペア用 ESD 保護,,,candidate,AN5489 Fig.40 が 2 個使用を提示

@@ -308,7 +308,7 @@ STD_FP = ["MountingHole", "Package_BGA", "Package_DFN_QFN", "Package_SON",
           "Package_SO", "Package_TO_SOT_SMD", "Capacitor_SMD", "Resistor_SMD",
           "Inductor_SMD", "Crystal", "LED_SMD", "Diode_SMD", "Fuse",
           "Connector_PinHeader_2.54mm", "Connector_USB", "Connector_RJ",
-          "Connector_HDMI", "Connector_Card", "Connector_BarrelJack",
+          "Connector_Video", "Connector_Card", "Connector_BarrelJack",
           "TestPoint", "Fiducial"]
 
 

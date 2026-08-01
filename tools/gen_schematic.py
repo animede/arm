@@ -604,6 +604,7 @@ PORT_NETS = {
     "PG3": "PWR_WKUP6",                            # スタンバイ復帰
     "PF3": "PHY_RSTN",                             # RTL8211F リセット
     "PI7": "HDMI_CT_HPD", "PI6": "HDMI_LS_OE",     # TPD12S016
+    "PI0": "LT8912B_RSTN", "PI2": "HDMI_HPD",      # LT8912B / HPD 入力
     # --- 拡張ヘッダ GPIO 8 本 (pin-assignment.md 10章) ---
     "PG14": "GPIO1", "PG9": "GPIO2", "PG10": "GPIO3", "PG11": "GPIO4",
     "PF14": "GPIO5", "PG7": "GPIO6", "PG12": "GPIO7", "PF13": "GPIO8",
@@ -802,6 +803,81 @@ def sheet09():
     return P
 
 
+def sheet10():
+    """HDMI: LT8912B + TPD12S016 + コネクタ — schematic-design.md 5章"""
+    C0402 = "Capacitor_SMD:C_0402_1005Metric"
+    R0402 = "Resistor_SMD:R_0402_1005Metric"
+    V18 = "LT8912B_1V8"
+    lt = {
+        # MIPI DSI 入力 (内部 100R 終端あり、外付け終端不要)
+        1: "DSI_D0P", 2: "DSI_D0N", 3: "DSI_D1P", 4: "DSI_D1N",
+        7: "DSI_CKP", 8: "DSI_CKN", 9: "DSI_D2P", 10: "DSI_D2N",
+        11: "DSI_D3P", 12: "DSI_D3N",
+        13: "LT_R6K", 35: "LT_LPF",
+        53: "LT_XTALI", 54: "LT_XTALO", 55: None,     # REFCLK 未使用
+        61: "I2C4_SDA", 62: "I2C4_SCL", 63: "LT8912B_INT",
+        64: "LT8912B_RSTN", 14: None,                  # HPD_CBUS は未使用
+        # HDMI TMDS 出力 -> TPD12S016 の A 側
+        22: "TMDS_CKP", 21: "TMDS_CKN",
+        25: "TMDS_D0P", 24: "TMDS_D0N",
+        28: "TMDS_D1P", 27: "TMDS_D1N",
+        31: "TMDS_D2P", 30: "TMDS_D2N",
+        # 未使用 (LVDS / USB / オーディオ)
+        **{p: None for p in (37, 38, 39, 40, 43, 44, 45, 46, 47, 48,
+                             15, 16, 19, 20, 58, 59, 60)},
+        # 電源。すべて 1.8V 系
+        **{p: V18 for p in (5, 18, 26, 33, 34, 41, 50, 52, 57)},
+        **{p: "GND" for p in (6, 17, 23, 29, 32, 36, 42, 49, 51, 56, 65)},
+    }
+    P = [("U40", "arm-symbols:LT8912B", "LT8912B",
+          "arm-footprints:Lontium_QFN-64-1EP_7.5x7.5mm_P0.4mm_EP6.2x6.2mm",
+          140, 200, lt)]
+    # 必須の外付け (データシート R1.7 3.2.2)
+    P.append(("R80", "Device:R", "6k 1%", R0402, 60, 400,
+              {"1": "LT_R6K", "2": "GND"}))
+    P.append(("C400", "Device:C", "2nF", C0402, 100, 400,
+              {"1": "LT_LPF", "2": "GND"}))
+    P.append(("Y4", "Device:Crystal", "TBD MHz (要確定)",
+              "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 140, 400,
+              {"1": "LT_XTALI", "2": "LT_XTALO"}))
+    for i in range(6):
+        P.append((f"C4{i+1:02d}", "Device:C", "0.1uF/6.3V", C0402,
+                  200 + i * 20, 400, {"1": V18, "2": "GND"}))
+    P.append(("R81", "Device:R", "10k", R0402, 60, 430,
+              {"1": "LT8912B_INT", "2": V18}))
+
+    # HDMI コンパニオン
+    tpd = {
+        2: "I2C3_SCL", 3: "I2C3_SDA", 4: "HDMI_HPD", 1: None,   # CEC_A 未使用
+        5: "HDMI_LS_OE", 12: "HDMI_CT_HPD",
+        16: "TMDS_CKP", 15: "TMDS_CKN",
+        18: "TMDS_D0P", 17: "TMDS_D0N",
+        21: "TMDS_D1P", 20: "TMDS_D1N",
+        23: "TMDS_D2P", 22: "TMDS_D2N",
+        8: "HDMI_SCL", 9: "HDMI_SDA", 10: "HDMI_HPD_CON", 7: None,  # CEC_B 未使用
+        13: "HDMI_5V",
+        24: "+3V3", 11: "+5V_IN",
+        6: "GND", 14: "GND", 19: "GND",
+    }
+    P.append(("U41", "arm-symbols:TPD12S016", "TPD12S016 (PW)",
+              "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm", 400, 200, tpd))
+    for i in range(2):
+        P.append((f"C4{10+i}", "Device:C", "0.1uF/16V", C0402,
+                  480 + i * 20, 400, {"1": "+3V3" if i == 0 else "+5V_IN", "2": "GND"}))
+
+    # HDMI Type-A コネクタ。シールドはコネクタ側の GND へ
+    P.append(("J50", "Connector:HDMI_A", "HDMI Type-A",
+              "Connector_Video:HDMI_A_Amphenol_10029449-x01xLF_Horizontal", 560, 200,
+              {"1": "TMDS_D2P", "3": "TMDS_D2N", "2": "GND",
+               "4": "TMDS_D1P", "6": "TMDS_D1N", "5": "GND",
+               "7": "TMDS_D0P", "9": "TMDS_D0N", "8": "GND",
+               "10": "TMDS_CKP", "12": "TMDS_CKN", "11": "GND",
+               "13": None, "14": None,
+               "15": "HDMI_SCL", "16": "HDMI_SDA", "17": "GND",
+               "18": "HDMI_5V", "19": "HDMI_HPD_CON", "SH": "GND"}))
+    return P
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
@@ -813,7 +889,8 @@ def main():
             ("06-header", "6. 拡張ヘッダ (RPi 40pin 配置互換)", sheet06),
             ("07-usb", "7. USB Type-A x2 と ESD 保護", sheet07),
             ("08-nor", "8. QSPI NOR W25Q128JVSIQ", sheet08),
-            ("09-ethernet", "9. Ethernet RTL8211F(I)-CG", sheet09)]
+            ("09-ethernet", "9. Ethernet RTL8211F(I)-CG", sheet09),
+            ("10-hdmi", "10. HDMI LT8912B + TPD12S016", sheet10)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()
