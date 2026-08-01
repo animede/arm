@@ -27,3 +27,6 @@ lt8912.pdf
 # Python
 __pycache__/
 *.pyc
+
+# 製造データの出力先 (releases/ へは人がコピーする)
+fab/out/

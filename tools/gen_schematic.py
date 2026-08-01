@@ -380,7 +380,7 @@ def sheet02():
         P.append((f"#FLG{k+10}", "power:PWR_FLAG", "PWR_FLAG", "",
                   260 + (k % 5) * 25, 200 + (k // 5) * 25, {"1": net}))
     # --- MPU の REXT (AN5489: 200Ω 1% を VSS へ) ---
-    P.append(("R20", "Device:R", "200/1%", "Resistor_SMD:R_0402_1005Metric",
+    P.append(("R96", "Device:R", "200/1%", "Resistor_SMD:R_0402_1005Metric",
               700, 60, {"1": "DSI_REXT", "2": "GND"}))
     # CSI_REXT は付けない。CSI は未使用で MPU 側を NC にしているため
     # (AN5489 の 200Ω は CSI を使う場合の指定)。COMBOPHY_REXT も同様に不要
@@ -389,7 +389,7 @@ def sheet02():
     P.append(("SW2", "Switch:SW_Push", "ウェイクアップ",
               "Button_Switch_SMD:SW_SPST_TL3342", 700, 140,
               {"1": "PWR_WKUP6", "2": "GND"}))
-    P.append(("R22", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
+    P.append(("R97", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
               700, 180, {"1": "PWR_WKUP6", "2": "VDD"}))
     P.append(("C20", "Device:C", "100pF/16V", "Capacitor_SMD:C_0402_1005Metric",
               700, 210, {"1": "PWR_WKUP6", "2": "GND"}))
@@ -704,7 +704,7 @@ def sheet07():
         cdp, cdm = f"USB{i}_DP_CON", f"USB{i}_DM_CON"
         # コモンモードチョーク。ACM2012 のパッドは 1-4 / 2-3 が各巻線なので
         # シンボルは L_Coupled_1423 (1-4 が上の巻線、2-3 が下の巻線) を使う。
-        P.append((f"L{i}0", "Device:L_Coupled_1423", "90ohm@100MHz (USB2.0 用)",
+        P.append((f"L9{i-1}", "Device:L_Coupled_1423", "90ohm@100MHz (USB2.0 用)",
                   "Inductor_SMD:L_CommonModeChoke_Coilank_ACM2012", 60, y,
                   {"1": dp, "4": cdp, "2": dm, "3": cdm}))
         # 筐体が無く人が直接触るので ESD 保護は必須 (placement.md 4章)
