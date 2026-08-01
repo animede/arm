@@ -523,7 +523,7 @@ MPU ──DSI 4 lane──> LT8912B ──TMDS 3pair+CLK──> TPD12S016 ──
 | 7, 11, 12, 13 | GPIO | **E3 / E4 / E5 / E6**（PG14/PG9/PG10/PG11） |
 | 15, 16, 18, 22 | GPIO | **F5 / F6 / G4 / G6**（PF14/PG7/PG12/PF13） |
 | 19, 21, 23, 24, 26 | **NC**（Pi の SPI0） | — |
-| 27, 28 | **NC**（Pi の ID EEPROM） | — |
+| 27, 28 | **I2C6 SDA / SCL** | Raspberry Pi でもこの位置は I2C（ID EEPROM 用の I2C0）なのでピン互換を保てる。HAT の EEPROM も読める |
 
 ### 8.2 デバッグコネクタ（基板左下）
 

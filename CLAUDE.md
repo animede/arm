@@ -14,6 +14,7 @@ stderr に出るが無害。出力を파이プで受け渡すときは `2>/dev/n
 
 ## ディレクトリ
 
+- **`docs/pcb/status.md` — 現況と引き継ぎ。再開するときは最初にここを読む**
 - `docs/pcb/` — 設計規約。`layout-rules.md` の「ルール間の衝突」を必ず先に読む
 - `docs/pcb/routing.md` — 配線の手順・**判断に使った数値とその計測方法**・
   自作ルータの限界。数値は `python3 tools/measure.py` で測り直せる
