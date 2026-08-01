@@ -108,6 +108,21 @@ class Board:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         return (min(xs), min(ys), max(xs), max(ys))
 
+    def box_of_fp(self, fp):
+        """フットプリントのコートヤード外接矩形 [mm]。"""
+        bb = None
+        for lay in (self.pcbnew.F_CrtYd, self.pcbnew.B_CrtYd):
+            try:
+                cy = fp.GetCourtyard(lay)
+                if cy.OutlineCount():
+                    bb = cy.BBox(); break
+            except Exception:
+                pass
+        if bb is None:
+            bb = fp.GetBoundingBox(False, False)
+        return (self.mm(bb.GetLeft()), self.mm(bb.GetTop()),
+                self.mm(bb.GetRight()), self.mm(bb.GetBottom()))
+
     def rule_areas(self, name):
         out = []
         for z in self.zones:
@@ -244,10 +259,28 @@ def chk_trace_width(bd, rep, currents):
                      f"{net:<14} {a:>5.2f}A  外層 {ipc2221_width_mm(a):.3f}mm / "
                      f"内層 {ipc2221_width_mm(a, False):.3f}mm")
         return
+    # **BGA のファンアウトスタブは対象外。**
+    # ハウスルール 8 は「配電経路」の幅の話であって、BGA 1 ボールから
+    # ビアへ落とす 0.5mm のスタブに 4A 分の幅を要求するのは誤り。
+    # 電流は多数のボール／ビアに分かれて流れる。
+    bga = []
+    for fp in bd.fps:
+        if len(list(fp.Pads())) >= 100:          # BGA とみなす
+            bga.append(bd.box_of_fp(fp))
+
+    def in_bga(s):
+        p = s.GetStart()
+        x, y = bd.mm(p.x), bd.mm(p.y)
+        return any(a <= x <= c and b <= y <= d for a, b, c, d in bga)
+
     worst = {}
+    skipped_stub = 0
     for s in bd.segs:
         net = s.GetNetname().lstrip("/")
         if net not in currents:
+            continue
+        if bd.mm(s.GetLength()) < 1.5 and in_bga(s):
+            skipped_stub += 1
             continue
         ext = s.GetLayerName() in ("F.Cu", "B.Cu")
         w = bd.mm(s.GetWidth())
@@ -260,6 +293,10 @@ def chk_trace_width(bd, rep, currents):
         rep.ng("trace-width",
                f"{net} の {lay} に幅 {w:.3f}mm の配線がある。"
                f"{currents[net]}A には {need:.3f}mm 必要")
+    if skipped_stub:
+        rep.info("trace-width",
+                 f"BGA のファンアウトスタブ {skipped_stub} 本は対象外にした"
+                 "（配電経路ではないため）")
     if not worst:
         rep.info("trace-width", f"配線 {len(bd.segs)} 本すべて必要幅を満たす")
 

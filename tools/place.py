@@ -363,6 +363,12 @@ def main():
 
     # 放熱パッドには後で貫通ビアを打つ (tools/thermal_vias.py)。
     # **裏面も占有済みにする。** そうしないと裏面の受動部品が放熱ビアと重なる。
+    # **BGA の真裏は空けておく。** ファンアウトのビア畑 (244 本) と
+    # 裏面部品が衝突する。デカップリングは BGA の外周すぐ裏に置く。
+    for ref in ("U3", "U4", "U50"):
+        if ref in loaded:
+            placer.boxes["B"].append(placer.box_of(loaded[ref], margin=0.4))
+
     nth = 0
     for fp in loaded.values():
         for pad in fp.Pads():

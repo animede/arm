@@ -68,3 +68,46 @@
 	(constraint clearance (min 0.15mm))
 	(condition "A.Type == 'Pad' && B.Type == 'Pad' && (A.insideCourtyard('U2') || A.insideCourtyard('U40') || A.insideCourtyard('U1'))")
 	(severity error))
+
+# --- BGA ファンアウト領域のクリアランス ---------------------------------
+# 0.8mm ピッチの TFBGA361 でも、ボール 4 個の対角中心は中心から 0.566mm。
+# ビア 0.5mm (半径 0.25) とボールパッド (半径 0.16) を引くと隙間は 0.156mm で、
+# ネットクラスの 0.2mm を満たせない。**パッケージ寸法由来なので緩める。**
+#
+#   U3  TFBGA361 0.8mm  ビア 0.50/0.30  対角の隙間 0.156mm
+#   U4  BGA200   0.65mm ビア 0.45/0.25  対角の隙間 0.100mm
+#   U50 LFBGA153 0.5mm  ビア 0.45/0.25  間引かれた領域を使う
+#
+# **業者に 0.125mm のクリアランスと 0.45mm ビア (ドリル 0.25mm) を確認すること**
+# (docs/pcb/fab.md)。
+(rule "bga_fanout_08mm"
+	(constraint clearance (min 0.125mm))
+	(condition "A.insideCourtyard('U3')")
+	(severity error))
+
+# 0.65mm / 0.5mm ピッチは 0.1mm。0.125mm だと LPDDR4 の信号 7 本が置けない。
+(rule "bga_fanout_fine"
+	(constraint clearance (min 0.10mm))
+	(condition "A.insideCourtyard('U4') || A.insideCourtyard('U50')")
+	(severity error))
+
+# ファンアウトのビアは基板の最小ビア径 (0.5mm) / 最小ドリル (0.3mm) を下回る。
+(rule "bga_fanout_via"
+	(constraint via_diameter (min 0.45mm))
+	(constraint hole_size (min 0.25mm))
+	(condition "A.Type == 'Via' && (A.insideCourtyard('U4') || A.insideCourtyard('U50'))")
+	(severity error))
+
+# BGA 内のスタブは細くしないとボール間を通せない。
+# 0.8mm ピッチでボール間の隙間は 0.8-0.32 = 0.48mm。
+# 0.15mm 幅 + 両側 0.125mm = 0.40mm で収まる。
+(rule "bga_fanout_track"
+	(constraint track_width (min 0.10mm))
+	(condition "A.Type == 'Track' && (A.insideCourtyard('U3') || A.insideCourtyard('U4') || A.insideCourtyard('U50'))")
+	(severity error))
+
+# 穴同士・穴とパッドの間隔も BGA 内では詰める。
+(rule "bga_fanout_hole"
+	(constraint hole_clearance (min 0.15mm))
+	(condition "A.insideCourtyard('U3') || A.insideCourtyard('U4') || A.insideCourtyard('U50')")
+	(severity error))
