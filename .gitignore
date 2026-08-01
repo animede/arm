@@ -23,3 +23,7 @@ Thumbs.db
 # 設計に必要な情報 (ピン配置・定数) はシンボルと docs/ に転記して使う。
 lt8912.pdf
 *_Confidential*.pdf
+
+# Python
+__pycache__/
+*.pyc
