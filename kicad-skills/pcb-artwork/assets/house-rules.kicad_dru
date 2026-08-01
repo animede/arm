@@ -1,0 +1,168 @@
+(version 1)
+
+;; ハウスルールのうち DRC で表現できるもの。
+;; プロジェクトルートの <project>.kicad_dru にマージして使う。
+;;
+;; 導入したら必ず、意図的に違反するものを一時的に作って
+;; ルールが実際に発火することを確認すること。
+;; 構文が通っても condition が何にもマッチしていないケースが非常に多い。
+;;
+;; ネットクラス名・レイヤ名・数値は実プロジェクトに合わせて修正すること。
+
+
+;; ==================================================================
+;; ハウスルール 5: 面実装部品のパッドにビアを打たない
+;; ==================================================================
+;; clearance ではなく physical_hole_clearance を使う。
+;; 通常の clearance は同一ネット間では評価されないため、
+;; GND パッド上の GND ビアを検出できない。
+;; physical_hole_clearance はネットに関係なく物理的な穴と銅の距離を見る。
+;;
+;; 既知の制限: 対話配線中はこのルールが効かず、パッド上にビアを置けてしまう。
+;; 配線後に必ず DRC を実行すること。
+
+(rule "no_via_in_smd_pad"
+    (constraint physical_hole_clearance (min 0.15mm))
+    (condition "A.Type == 'Via' && B.Pad_Type == 'SMD' && !A.insideArea('THERMAL_VIA_OK')")
+)
+
+;; ハウスルール 14 との衝突の解決:
+;; 半導体の放熱パッドは 'THERMAL_VIA_OK' という名前のルールエリアで囲む。
+;; 上のルールの !insideArea() でその領域だけ免除される。
+;; 免除箇所は docs/pcb/fab.md に記録し、半田吸われ対策を業者と確認すること。
+;;
+;; ルールエリアの作成: PCB エディタで「ルールエリアを追加」→ 名前に THERMAL_VIA_OK
+;; エリアが存在しないと condition は常に偽になり、ルールが全面適用される。
+
+
+;; ==================================================================
+;; ハウスルール 1 / 18: GND プレーン層を分割しない
+;; ==================================================================
+;; 層構成に応じて片方だけを有効にすること。
+;; 内層レイヤ名は実プロジェクトに合わせる。
+
+;; --- 4 層構成の場合 (L2=In1.Cu が GND, L3=In2.Cu が電源) ---
+
+(rule "L2_is_solid_gnd_only"
+    (constraint disallow zone)
+    (layer "In1.Cu")
+    (condition "A.NetName != 'GND'")
+)
+
+;; --- 6 層構成の場合はここまでをコメントアウトし、以下を有効にする ---
+;; L2=In1.Cu と L5=In4.Cu が GND、L3=In2.Cu / L4=In3.Cu は電源+信号の混在
+;
+; (rule "L2_is_solid_gnd_only_6L"
+;     (constraint disallow zone)
+;     (layer "In1.Cu")
+;     (condition "A.NetName != 'GND'")
+; )
+;
+; (rule "L5_is_solid_gnd_only_6L"
+;     (constraint disallow zone)
+;     (layer "In4.Cu")
+;     (condition "A.NetName != 'GND'")
+; )
+;
+;; 6 層では L3 と L4 が隣接するためクロストークが起きる。
+;; DRC では層間クロストークを判定できない。
+;; 配線方向を直交させ、L3-L4 間の絶縁層を厚くすることで対処し、
+;; 高速信号を L3/L4 で上下に重ねないことをレビューで確認する。
+
+
+;; ==================================================================
+;; ハウスルール 11: 差動信号の等長
+;; ==================================================================
+;; skew はネットクラス内のネット間の長さ差の上限。
+;; 等長要求はここで機械判定できる。人間のチェックリストから外してよい。
+
+(rule "diffpair_skew_USB"
+    (constraint skew (max 0.15mm))
+    (condition "A.NetClass == 'USB'")
+)
+
+(rule "diffpair_gap_USB"
+    (constraint diff_pair_gap (min 0.15mm) (opt 0.15mm) (max 0.20mm))
+    (condition "A.NetClass == 'USB'")
+)
+
+;; ペア内の非結合区間（ペアが離れている部分）の上限。
+;; ミアンダを末端でまとめて入れるとここに引っかかる。
+(rule "diffpair_uncoupled_USB"
+    (constraint diff_pair_uncoupled (max 3mm))
+    (condition "A.NetClass == 'USB'")
+)
+
+
+;; ==================================================================
+;; ハウスルール 12: メモリ配線の等長
+;; ==================================================================
+;; グループごとにネットクラスを分けること。
+;; 全ネットを一律に合わせようとすると無意味なミアンダが増える。
+
+(rule "mem_data_length"
+    (constraint length (min 38mm) (max 42mm))
+    (condition "A.NetClass == 'MEM_DQ'")
+)
+
+(rule "mem_data_skew"
+    (constraint skew (max 0.5mm))
+    (condition "A.NetClass == 'MEM_DQ'")
+)
+
+(rule "mem_addr_length"
+    (constraint length (min 45mm) (max 50mm))
+    (condition "A.NetClass == 'MEM_ADDR'")
+)
+
+(rule "mem_addr_skew"
+    (constraint skew (max 1.0mm))
+    (condition "A.NetClass == 'MEM_ADDR'")
+)
+
+
+;; ==================================================================
+;; ハウスルール 8: 電流に応じた配線幅（ネットクラス単位の下限）
+;; ==================================================================
+;; ネットごとの正確な電流判定は check_house_rules.py --check trace-width で行う。
+;; ここではネットクラス単位の下限だけ規定する。
+
+(rule "power_min_track_width"
+    (constraint track_width (min 0.4mm))
+    (condition "A.NetClass == 'Power'")
+)
+
+(rule "power_high_current_track_width"
+    (constraint track_width (min 1.5mm))
+    (condition "A.NetClass == 'Power_HighCurrent'")
+)
+
+
+;; ==================================================================
+;; 基板端からの距離
+;; ==================================================================
+
+(rule "edge_clearance"
+    (constraint edge_clearance (min 0.5mm))
+)
+
+
+;; ==================================================================
+;; 併せて設定すべき組み込み DRC（カスタムルールではない）
+;; ==================================================================
+;; Board Setup > Design Rules > Violation Severity で以下を Error にする:
+;;
+;;   - Isolated copper fill                  → ハウスルール 2（孤立したベタの島）
+;;   - Copper zone net has no pads connected
+;;   - Track has unconnected end
+;;   - Footprint has no courtyard defined    → ハウスルール 6（両面実装）
+;;   - Footprints overlap                    → 同上
+;;   - Silkscreen overlap / Silkscreen clipped by solder mask
+;;                                           → ハウスルール 16 の一部
+;;
+;; Board Setup > Design Rules > Constraints:
+;;   - Minimum copper zone width を設定し、細長いベタの髭を潰す
+;;
+;; ゾーンのプロパティ（ハウスルール 4）:
+;;   - Pad connection: Thermal reliefs
+;;   - 例外パッドは個別に Local Clearance and Settings で Solid に上書き
