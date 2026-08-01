@@ -982,11 +982,17 @@ def sheet11():
 
     # --- microSD (SDMMC1, UHS-I) ---
     # レベルシフタは不要。VDDIO_SDCARD (LDO8) を 3.3V/1.8V に振って切り替える
-    P.append(("J60", "Connector:Micro_SD_Card_Det1", "microSD (プッシュプッシュ)",
+    # **カード検出スイッチは 2 端子 (パッド 9/10)。**
+    # Micro_SD_Card_Det1 だとパッド 10 が未接続になり、スイッチが開放のまま
+    # 検出が一切働かない。Det2 (9=DET_B / 10=DET_A) を使う。
+    # 片側を GND に落とし、もう片側を R95 でプルアップして読む。
+    # **挿入時にスイッチが閉じるか開くかは DM3D-SF のデータシートで要確認**
+    # (配線はどちらでも同じ。ソフト側の極性が変わる)。
+    P.append(("J60", "Connector:Micro_SD_Card_Det2", "microSD (Hirose DM3D-SF)",
               "Connector_Card:microSD_HC_Hirose_DM3D-SF", 80, 320,
               {"1": "SD_D2", "2": "SD_D3", "3": "SD_CMD", "4": "VCC_SDCARD",
                "5": "SD_CK", "6": "GND", "7": "SD_D0", "8": "SD_D1",
-               "9": "SD_CD", "SH": "GND"}))
+               "9": "SD_CD", "10": "GND", "SH": "GND"}))
     # CMD/DAT のプルアップは VDDIO_SDCARD (信号レベルと同じ電圧) へ
     for i, n in enumerate(["SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3"]):
         P.append((f"R9{i}", "Device:R", "10k", R0402, 220, 300 + i * 15,
