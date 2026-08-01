@@ -18,3 +18,8 @@ fab/output/
 # OS
 .DS_Store
 Thumbs.db
+
+# NDA/機密のデータシートはコミットしない。
+# 設計に必要な情報 (ピン配置・定数) はシンボルと docs/ に転記して使う。
+lt8912.pdf
+*_Confidential*.pdf
