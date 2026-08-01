@@ -1,8 +1,8 @@
 (kicad_sch
 	(version 20250901)
-	(generator "arm/tools/gen_project.py")
+	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "cfdb59f5-57fe-4ca4-a62d-48c2b12a04be")
+	(uuid "fc97ed07-2928-4661-a06b-7d5074abdc7f")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -10,6 +10,120 @@
 		(comment 1 "docs/pcb/schematic-design.md を正とする")
 	)
 	(lib_symbols)
+	(sheet
+		(at 25.4 25.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "b06bb3b7-b752-4ef2-bbdc-3c5caf5acbbd")
+		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
+			(at 25.4 24.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/01-power-input.kicad_sch"
+			(at 25.4 46.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 55.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "09a5e747-2b08-497a-9bc7-95b27350e824")
+		(property "Sheetname" "2. PMIC STPMIC25D"
+			(at 25.4 54.699999999999996 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/02-pmic.kicad_sch"
+			(at 25.4 76.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 85.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "7ad3ccd5-4c58-45c3-93f3-14d80ba47acb")
+		(property "Sheetname" "3. STM32MP255 電源ピン"
+			(at 25.4 84.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/03-mpu-power.kicad_sch"
+			(at 25.4 106.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/fc97ed07-2928-4661-a06b-7d5074abdc7f"
+					(page "4")
+				)
+			)
+		)
+	)
 	(sheet_instances
 		(path "/"
 			(page "1")

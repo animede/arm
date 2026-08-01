@@ -64,7 +64,7 @@
 					(type background)
 				)
 			)
-			(pin power_in line
+			(pin passive line
 				(at -27.94 36.83 0)
 				(length 2.54)
 				(name "V08CAP"

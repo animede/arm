@@ -59,10 +59,28 @@ PIN_RE = re.compile(
     r'\(number "([^"]*)"', re.M)
 
 
-def sym_pins(lib, name):
-    """{ピン番号: (x, y, 角度)} をシンボル座標系で返す。"""
+UNIT_RE = re.compile(r'\(symbol "([^"]+)_(\d+)_(\d+)"')
+
+
+def sym_pins(lib, name, unit=1):
+    """{ピン番号: (x, y, 角度)} をシンボル座標系で返す。
+
+    マルチユニットのシンボルは "<name>_<unit>_<style>" のサブブロックに
+    分かれているので、指定ユニットのものだけを見る。
+    """
+    blk = sym_block(lib, name)
+    subs = [(m.start(), int(m.group(2))) for m in UNIT_RE.finditer(blk)]
+    if subs:
+        # ユニット 0 は全ユニット共通の図形。目的のユニットの範囲を切り出す
+        want = [i for i, (_, u) in enumerate(subs) if u in (unit, 0)]
+        seg = ""
+        for i in want:
+            start = subs[i][0]
+            end = subs[i + 1][0] if i + 1 < len(subs) else len(blk)
+            seg += blk[start:end]
+        blk = seg
     return {m.group(4): (float(m.group(1)), float(m.group(2)), int(m.group(3)))
-            for m in PIN_RE.finditer(sym_block(lib, name))}
+            for m in PIN_RE.finditer(blk)}
 
 
 def lib_symbols_block(used):
@@ -91,11 +109,12 @@ def snap(v):
 
 
 def emit_symbol(part, root_uuid):
-    ref, lib_id, value, fp, x, y, nets = part
+    ref, lib_id, value, fp, x, y, nets = part[:7]
+    unit = part[7] if len(part) > 7 else 1
     x, y = snap(x), snap(y)
     lib, name = lib_id.split(":", 1)
-    pins = sym_pins(lib, name)
-    o = [f'\t(symbol\n\t\t(lib_id "{lib_id}")\n\t\t(at {x} {y} 0)\n\t\t(unit 1)\n'
+    pins = sym_pins(lib, name, unit)
+    o = [f'\t(symbol\n\t\t(lib_id "{lib_id}")\n\t\t(at {x} {y} 0)\n\t\t(unit {unit})\n'
          '\t\t(exclude_from_sim no)\n\t\t(in_bom yes)\n\t\t(on_board yes)\n'
          '\t\t(dnp no)\n'
          f'\t\t(uuid "{new_uuid()}")\n']
@@ -110,16 +129,20 @@ def emit_symbol(part, root_uuid):
         o.append(f'\t\t(pin "{num}"\n\t\t\t(uuid "{new_uuid()}")\n\t\t)\n')
     o.append(f'\t\t(instances\n\t\t\t(project "arm"\n'
              f'\t\t\t\t(path "/{root_uuid}"\n'
-             f'\t\t\t\t\t(reference "{ref}")\n\t\t\t\t\t(unit 1)\n'
+             f'\t\t\t\t\t(reference "{ref}")\n\t\t\t\t\t(unit {unit})\n'
              f'\t\t\t\t)\n\t\t\t)\n\t\t)\n\t)\n')
 
-    # 各ピンの接続点にグローバルラベルを置く
-    for num, net in nets.items():
+    # 各ピンの接続点にグローバルラベルを置く。net が None なら no-connect。
+    for num, net in ((str(k), v) for k, v in nets.items()):
         if num not in pins:
             raise KeyError(f"{ref} ({lib_id}) にピン {num} が無い。"
                            f"存在するのは {sorted(pins)}")
         px, py, pang = pins[num]
         sx, sy = round(x + px, 2), round(y - py, 2)     # 回路図は Y 反転
+        if net is None:
+            o.append(f'\t(no_connect\n\t\t(at {sx} {sy})\n'
+                     f'\t\t(uuid "{new_uuid()}")\n\t)\n')
+            continue
         lang = (pang + 180) % 360
         just = "right" if lang == 180 else ("left" if lang == 0 else None)
         o.append(f'\t(global_label "{net}"\n\t\t(shape bidirectional)\n'
@@ -229,10 +252,218 @@ def sheet01():
     return P
 
 
+def sheet02():
+    """STPMIC25D と外付け部品 (schematic-design.md 2章 / DS14278 Table 2)"""
+    P = []
+    C0402 = "Capacitor_SMD:C_0402_1005Metric"
+    C0603 = "Capacitor_SMD:C_0603_1608Metric"
+    C0805 = "Capacitor_SMD:C_0805_2012Metric"
+    # Murata DFE201610E (2.0x1.6x1.0mm) / DFE252012F (2.5x2.0x1.2mm)。
+    # KiCad に DFE のフットプリントが無いため寸法の合うものを暫定で当てている。
+    # !! ハウスルール 7 に従い、Murata の推奨ランドパターンに差し替えること !!
+    L0806 = "Inductor_SMD:L_Cenker_CKCS201610"
+    L1008 = "Inductor_SMD:L_1008_2520Metric"
+
+    # (番号, 出力ネット, IN, VLX, PGND, VOUT, インダクタ値, Lフットプリント,
+    #  出力コンデンサ個数, 出力コンデンサ値, Cフットプリント)
+    BUCKS = [
+        (1, "VDDCPU",   39, 40, 41, 42, "0.68uH", L0806, 3, "22uF/6.3V", C0603),
+        (2, "VDDCORE",  25, 26, 27, 28, "0.68uH", L1008, 4, "22uF/6.3V", C0603),
+        (3, "VDDGPU",   24, 23, 22, 21, "0.68uH", L1008, 4, "22uF/6.3V", C0603),
+        (4, "VDD",      20, 19, 18, 17, "2.2uH",  L0806, 3, "22uF/10V",  C0805),
+        (5, "VDDA1V8",  38, 37, 36, 35, "2.2uH",  L0806, 3, "22uF/10V",  C0805),
+        (6, "VDD2_DDR", 49, 48, 47, 46, "0.68uH", L0806, 3, "22uF/6.3V", C0603),
+        (7, "+3V3",     50, 51, 52, 53, "0.68uH", L0806, 4, "22uF/10V",  C0805),
+    ]
+    # (出力ピン, 出力ネット, 入力ピン or None, 入力ネット)
+    LDOS = [
+        (14, "VDDA1V8_AON", 15, "+5V_IN"),   # LDO1 (LDO12IN 共通)
+        (16, "VCC_EMMC",  None, None),        # LDO2 (LDO12IN 共通)
+        (44, "VDD1_DDR",    43, "+3V3"),      # LDO3
+        (13, "VDD3V3_USB", None, None),       # LDO4 (入力は VIN 内部)
+        (7,  "VDDIO_EMMC",   6, "+3V3"),      # LDO5 (LDO56IN 共通)
+        (5,  "LT8912B_1V8", None, None),      # LDO6 (LDO56IN 共通)
+        (4,  "VCC_SDCARD",   3, "+3V3"),      # LDO7 (LDO78IN 共通)
+        (2,  "VDDIO_SDCARD", None, None),     # LDO8 (LDO78IN 共通)
+    ]
+
+    pmic = {11: "+5V_IN", 29: "VDD",
+            10: "GND", 9: "GND", 57: "GND",
+            33: "PMIC_SCL", 34: "PMIC_SDA",
+            31: "PMIC_RSTN", 32: "PMIC_INTN",
+            56: "PWR_ON", 55: "PWR_CPU_ON", 54: "NRSTC1MS",
+            8: "INTLDO",
+            # 未使用 (DS14278 Table 3 の "Not used pin connection" に従う)
+            1: None,    # PONKEYn  AUTO_TURN_ON が有効なのでボタン不要
+            30: None,   # WAKEUPn  ウェイクアップは MPU 側 PWR_WKUP6 を使う
+            12: None,   # VBUS     USB PD を使わない
+            45: None,   # VREFDDR  LPDDR4 では未使用
+            }
+    for n, out, i_, lx, pg, vo, *_ in BUCKS:
+        pmic[i_] = "+5V_IN"
+        pmic[lx] = f"LX{n}"
+        pmic[pg] = "GND"
+        pmic[vo] = out
+    for op, onet, ip, inet in LDOS:
+        pmic[op] = onet
+        if ip:
+            pmic[ip] = inet
+    P.append(("U2", "arm-symbols:STPMIC25D", "STPMIC25D",
+              "arm-footprints:ST_VQFN-56-1EP_6.5x6.5mm_P0.4mm_EP4.5x4.5mm",
+              120, 120, pmic))
+
+    n = 1
+    def C(val, fp, a, b, x, y):
+        nonlocal n
+        P.append((f"C1{n:02d}", "Device:C", val, fp, x, y, {"1": a, "2": b}))
+        n += 1
+
+    # VIN と INTLDO (Table 2)
+    C("4.7uF/6.3V", C0402, "+5V_IN", "GND", 20, 30)
+    C("4.7uF/6.3V", C0402, "INTLDO", "GND", 40, 30)
+    # 各 BUCK: 入力 10uF、インダクタ、出力 22uF x N
+    for k, (num, out, i_, lx, pg, vo, lval, lfp, ncap, cval, cfp) in enumerate(BUCKS):
+        y = 200 + k * 30
+        C("10uF/10V", C0603, "+5V_IN", "GND", 20, y)
+        P.append((f"L{num}", "Device:L", lval, lfp, 60, y,
+                  {"1": f"LX{num}", "2": out}))
+        for j in range(ncap):
+            C(cval, cfp, out, "GND", 100 + j * 20, y)
+    # 各 LDO: 入力 1uF (共通入力ピンのみ)、出力 4.7uF
+    for k, (op, onet, ip, inet) in enumerate(LDOS):
+        y = 420 + k * 25
+        if ip:
+            C("1uF/25V", C0402, inet, "GND", 20, y)
+        C("4.7uF/6.3V", C0402, onet, "GND", 60, y)
+    # I2C7 プルアップ (AN5489 Fig.24) と INTn プルアップ
+    for k, (ref, net) in enumerate([("R11", "PMIC_SCL"), ("R12", "PMIC_SDA")]):
+        P.append((ref, "Device:R", "1.5k", "Resistor_SMD:R_0402_1005Metric",
+                  200, 420 + k * 20, {"1": net, "2": "VDD"}))
+    P.append(("R13", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
+              200, 470, {"1": "PMIC_INTN", "2": "VDD"}))
+    # NRST は 0 オームを挟む (AN5727。RMA 手順で外す)
+    P.append(("R14", "Device:R", "0R", "Resistor_SMD:R_0402_1005Metric",
+              200, 500, {"1": "PMIC_RSTN", "2": "NRST"}))
+    # BUCK 出力を ERC に「電源源」と認識させる。
+    # VLX -> インダクタ -> 出力 の経路は passive なので、これが無いと
+    # 下流の power_in ピンが power_pin_not_driven になる。
+    # LDO 出力は LDOxOUT が power_out なので PWR_FLAG を付けない
+    # (付けると power_out 同士の衝突になる)。
+    for k, net in enumerate([b[1] for b in BUCKS]):
+        P.append((f"#FLG{k+10}", "power:PWR_FLAG", "PWR_FLAG", "",
+                  260 + (k % 5) * 25, 200 + (k // 5) * 25, {"1": net}))
+    return P
+
+
+def sheet03():
+    """STM32MP255 の電源ピンと GND (pin-assignment.md 5章 Table 9)"""
+    import csv
+    balls = {r["ball"]: r["pin"] for r in csv.DictReader(
+        l for l in (REPO / "tools/data/mp255-tfbga361-balls.csv")
+        .open(encoding="utf-8") if not l.startswith("#"))}
+
+    # ピン名 -> 接続するレール。
+    # VDDCSI/VDDDSI/VDDLVDS/VDDCOMBOPHY/VDDCOMBOPHYTX/VDDPCIECLK を
+    # VDDCORE に繋ぐのは DS14285 4.x の指示による。
+    RAIL = {
+        "VDDCPU": "VDDCPU", "VDDCORE": "VDDCORE", "VDDGPU": "VDDGPU",
+        "VDD": "VDD", "VDDQDDR": "VDD2_DDR",
+        "VDDIO1": "VDDIO_SDCARD", "VDDIO2": "VDDIO_EMMC", "VDDIO3": "+3V3",
+        "VDDIO4": "VDDIO4_UNUSED",          # 未使用。処理は要確定
+        "VDD33USB": "VDD3V3_USB",
+        "VDDA18AON": "VDDA1V8_AON",
+        "VBAT": "VDD",                       # バックアップ電池なし (AN5489 推奨)
+        "VDDCSI": "VDDCORE", "VDDDSI": "VDDCORE", "VDDLVDS": "VDDCORE",
+        "VDDCOMBOPHY": "VDDCORE", "VDDCOMBOPHYTX": "VDDCORE",
+        "VDDPCIECLK": "VDDCORE",
+        "VREF+": "VREFP", "VREF-": "GND",
+        "V08CAP": "V08CAP",
+    }
+    P = []
+    u1, u2 = {}, {}
+    for ball, pin in balls.items():
+        if pin.startswith("VSS"):
+            u2[ball] = "GND"
+        elif pin.startswith("VDDA18"):
+            u1[ball] = RAIL.get(pin, "VDDA1V8")
+        elif pin in RAIL:
+            u1[ball] = RAIL[pin]
+    P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
+              "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
+              120, 120, u1, 1))
+    P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
+              "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
+              300, 120, u2, 2))
+    # V08CAP は内部 0.8V レギュレータの安定化コンデンサ (値は要確定)
+    P.append(("C200", "Device:C", "TBD (要確定)",
+              "Capacitor_SMD:C_0402_1005Metric", 420, 40,
+              {"1": "V08CAP", "2": "GND"}))
+
+    # ユニット 7 (専用ピン)。PMIC との制御線がここにあるので電源シートに置く。
+    # ここに置かないと PWR_ON などが駆動されず ERC が pin_not_driven を出す。
+    # 他シートで使う信号にはネット名を付けておく (グローバルラベルで繋がる)。
+    # 本設計で使わない専用ピンは no-connect にする。
+    UNUSED = ("LVDS1_", "CSI_", "PCIE_", "UCPD1_", "COMBOPHY_", "ANA")
+    u7 = {}
+    for ball, pin in balls.items():
+        if pin.startswith(("VDD", "VSS")) or not any(
+                pin.startswith(p) for p in
+                ("DSI_", "USB", "JT", "NJTRST", "NRST", "PWR_", "BOOT", "OSC",
+                 "PDR_ON") + UNUSED):
+            continue
+        u7[ball] = None if pin.startswith(UNUSED) or pin.endswith("TXRTUNE") else pin
+    P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
+              "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
+              480, 120, u7, 7))
+
+    # BOOT0..3 のストラップ。
+    # !! どの組み合わせがどのブート元に対応するかはリファレンスマニュアル待ち !!
+    # ここでは「プルダウンで確定させる」構造だけを置く。実装する抵抗の位置
+    # (GND 側 / VDD 側) は RM でエンコードを確認してから決める。
+    for i in range(4):
+        P.append((f"R2{i}", "Device:R", "10k (RM 確認後に確定)",
+                  "Resistor_SMD:R_0402_1005Metric", 640, 60 + i * 20,
+                  {"1": f"BOOT{i}", "2": "GND"}))
+    # HSE 水晶。周波数は RM の supported frequencies を確認して確定する
+    P.append(("Y1", "Device:Crystal", "TBD MHz (要確定)",
+              "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 640, 160,
+              {"1": "OSC_IN", "2": "OSC_OUT"}))
+    # LSE 水晶 32.768kHz (RTC 用)。周波数は規格で一意
+    P.append(("Y2", "Device:Crystal", "32.768kHz",
+              "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", 640, 200,
+              {"1": "OSC32_IN", "2": "OSC32_OUT"}))
+    # PDR_ON。AN5489 Fig.24 の処理に従うこと。ここは構造だけ置く
+    P.append(("R24", "Device:R", "10k (AN5489 Fig.24 で確認)",
+              "Resistor_SMD:R_0402_1005Metric", 640, 240,
+              {"1": "PDR_ON", "2": "VDD"}))
+    # デバッグコネクタ (schematic-design.md 8.2)。
+    # SWD + JTAG + コンソール UART5 + リセットを 1 個にまとめる。
+    # UART5 はブート ROM 対応なので STM32CubeProgrammer の書き込みにも使える。
+    P.append(("J9", "Connector_Generic:Conn_02x05_Odd_Even", "Debug 2x5 1.27mm",
+              "Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical",
+              700, 200,
+              {"1": "VDD",          "2": "JTMS-SWDIO",
+               "3": "GND",          "4": "JTCK-SWCLK",
+               "5": "GND",          "6": "JTDO-TRACESWO",
+               "7": "NJTRST",       "8": "JTDI",
+               "9": "UART5_TX",     "10": "UART5_RX"}))
+    P.append(("J10", "Connector_Generic:Conn_01x03", "Console/Reset",
+              "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+              760, 200, {"1": "NRST", "2": "GND", "3": "VDD"}))
+    # 未使用ピンを ERC 上の電源源として宣言する。
+    # !! いずれも処理が未確定。ネット名で見えるようにしてある !!
+    for k, net in enumerate(["VDDIO4_UNUSED", "VREFP"]):
+        P.append((f"#FLG3{k}", "power:PWR_FLAG", "PWR_FLAG", "",
+                  820, 60 + k * 20, {"1": net}))
+    return P
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
-    defs = [("01-power-input", "1. DC 入力と 5V 配電 / USB 電源スイッチ", sheet01)]
+    defs = [("01-power-input", "1. DC 入力と 5V 配電 / USB 電源スイッチ", sheet01),
+            ("02-pmic", "2. PMIC STPMIC25D", sheet02),
+            ("03-mpu-power", "3. STM32MP255 電源ピン", sheet03)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()

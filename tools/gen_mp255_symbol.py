@@ -39,7 +39,10 @@ UNITS = [
 
 # ピン名 -> 電気タイプ。上から順に最初にマッチしたものを使う。
 TYPE_RULES = [
-    (r"^(VDD|VSS|VBAT|V08CAP|VREF)", "power_in"),
+    # V08CAP は内部レギュレータの安定化コンデンサ端子であって電源入力ではない。
+    # power_in にすると ERC が「駆動されていない」と誤検出する。
+    (r"^V08CAP$", "passive"),
+    (r"^(VDD|VSS|VBAT|VREF)", "power_in"),
     (r"_REXT$|^DDR_ZQ$|^DDR_VREF$|^ANA[01]$|TXRTUNE$", "passive"),
     (r"^(JTDO-TRACESWO|NRSTC1MS|OSC_OUT|OSC32_OUT)$", "output"),
     (r"^(JTDI|JTCK-SWCLK|NJTRST|PDR_ON|OSC_IN|OSC32_IN|BOOT\d)$", "input"),
