@@ -988,8 +988,9 @@ def sheet11():
     # 片側を GND に落とし、もう片側を R95 でプルアップして読む。
     # **挿入時にスイッチが閉じるか開くかは DM3D-SF のデータシートで要確認**
     # (配線はどちらでも同じ。ソフト側の極性が変わる)。
-    P.append(("J60", "Connector:Micro_SD_Card_Det2", "microSD (Hirose DM3D-SF)",
-              "Connector_Card:microSD_HC_Hirose_DM3D-SF", 80, 320,
+    P.append(("J60", "Connector:Micro_SD_Card_Det_Hirose_DM3AT",
+              "microSD (Hirose DM3AT-SF-PEJM5、プッシュプル)",
+              "Connector_Card:microSD_HC_Hirose_DM3AT-SF-PEJM5", 80, 320,
               {"1": "SD_D2", "2": "SD_D3", "3": "SD_CMD", "4": "VCC_SDCARD",
                "5": "SD_CK", "6": "GND", "7": "SD_D0", "8": "SD_D1",
                "9": "SD_CD", "10": "GND", "SH": "GND"}))

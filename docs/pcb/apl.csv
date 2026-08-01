@@ -32,4 +32,4 @@ Crystal,,,HSE 用水晶,,,required,周波数は要確定 (リファレンスマ�
 Fuse,FHC32 402 XD,釜屋電機,角板形チップヒューズ 定格 4.0A オプションコード AD,3.2x1.6mm,DC32V / 遮断容量 50A / 内部抵抗 19mOhm max / 250%で5s max 溶断,approved,AD は定常 80% 以下推奨 -> 4.0x0.8=3.2A に対し実使用 2.8A。net-currents.csv の +5V_IN=4.0A の根拠。**一度切れたら交換が必要**
 Reverse Polarity Protection,,,逆接続保護,,,required,チップヒューズと組み合わせるクランプ方式 (ショットキー等) が未確定
 コモンモードチョーク,ACM2012-900-2P 相当,一般品,USB2.0 用 90ohm@100MHz 4 端子,2012 (0805) 4 端子,巻線は 1-4 / 2-3,pending,**巻線のピン対応をデータシートで確認すること**。KiCad の L_Coupled_1423 と L_CommonModeChoke_Coilank_ACM2012 は 1-4 / 2-3 で照合済み
-
+microSD ソケット,DM3AT-SF-PEJM5,ヒロセ,microSD プッシュプル 右アングル,15.8x17.8mm,カード検出スイッチ 2 端子 (9/10),approved,**挿入時にスイッチが閉じるか開くかは要確認**。配線は同じでソフトの極性が変わる

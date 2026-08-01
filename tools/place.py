@@ -57,14 +57,17 @@ FIXED = {
     # **コネクタの開口は基板の外を向けること。**
     # 3D レンダリングで実物を確認して角度を決めた (docs/pcb/placement.md)。
     "J50": P(20,  7, 180),       # HDMI: 開口が素で +Y なので 180 度
-    "J60": P(38,  8, 180),       # microSD: 素で +Y (Fab のカード外形が +Y に伸びる)
+    # microSD DM3AT-SF-PEJM5 は 15.8x17.8mm と大きい。
+    # 上端に寄せられる限界は y=10.1 (本体 0.9-19.4)。
+    "J60": P(38, 10.2, 180),     # microSD: 素で +Y (Fab のカード外形が +Y に伸びる)
     "U50": P(54,  9),            # eMMC    x 47.2-60.8 / y  1.5-16.6
     "SW1": P(70,  8),            # BOOT DIP x 64.2-75.9 / y 1.5-14.5
     # --- 中央: MPU。右に DDR、下に PMIC ---
     "U3":  P(38, 32),            # x 29.0-47.1 / y 23.0-41.1
     "U4":  P(60, 32),            # LPDDR4 x 54.0-66.1 / y 23.7-40.3 (MPU と 6.9mm)
     "U2":  P(38, 47),            # STPMIC25D x 34.5-41.6 / y 43.5-50.6
-    "U20": P(38, 18.5),          # QSPI NOR x 33.3-42.7 / y 15.6-21.5
+    # **U20 (QSPI NOR) は固定しない。** microSD を DM3AT (15.8x17.8mm) に
+    # 変えて上辺に居場所が無くなったので、MPU の NOR ボール近傍へ自動配置させる。
     # --- 左上: HDMI 系 ---
     "U40": P(16, 21),            # LT8912B  x 12.0-20.1 / y 17.0-25.1
     "U41": P(25.5, 18),          # TPD12S016 x 21.6-29.4 / y 13.8-22.2
@@ -240,9 +243,27 @@ class Placer:
         return False
 
     def to_back(self, fp):
-        """半田面へ移す。ハウスルール 6: 半田面は低背の受動部品を基本とする。"""
+        """半田面へ移す。ハウスルール 6: 半田面は低背の受動部品と小型 IC。"""
         if fp.GetLayer() != self.pcbnew.B_Cu:
             fp.Flip(fp.GetPosition(), False)
+
+    def to_front(self, fp):
+        """表面へ戻す。to_back を 2 回呼んでも戻らないので専用に用意する。"""
+        if fp.GetLayer() == self.pcbnew.B_Cu:
+            fp.Flip(fp.GetPosition(), False)
+
+    def may_go_back(self, ref, fp):
+        """半田面へ回してよいか。受動部品と、小型で低背の IC のみ。
+
+        コネクタ・スイッチ・水晶・BGA は表に残す
+        (背の高い部品と重い部品は表 — ハウスルール 6)。
+        """
+        if ref[0] in "RCLD":
+            return True
+        if ref[0] != "U":
+            return False
+        bx = self.box_of(fp, margin=0.0)
+        return (bx[2] - bx[0]) * (bx[3] - bx[1]) <= 60.0
 
 
 def main():
@@ -355,17 +376,39 @@ def main():
     # **以前はネット共有数の多い IC に寄せていたが、GND が全部品で共有される
     # ため寄せ先が MPU に偏り、平均 28mm も離れていた。**
     # 固定部品の**パッド座標**を使い、GND を除いて重心を出す方式にする。
-    GNDISH = {"GND", "/GND"}
+    # **GND だけでなく電源レールも除外する。**
+    # +3V3 などは基板中に散っているので、重心が引っ張られて的外れになる。
+    # (QSPI NOR が +3V3 に引かれて MPU の NOR ボールから 18.7mm 離れた)
+    # 判定は「3 個以上の固定部品に現れるネット = 電源レール」。
+    owners = {}
+    for ref in placed:
+        for pad in loaded[ref].Pads():
+            n = net_of.get((ref, pad.GetNumber()))
+            if n:
+                owners.setdefault(n, set()).add(ref)
+    RAILS = {n for n, s in owners.items() if len(s) >= 3} | {"GND", "/GND"}
+
     net_pads = {}                    # ネット -> [(x, y)] (固定部品のパッドのみ)
     for ref in placed:
         fp = loaded[ref]
         for pad in fp.Pads():
             n = net_of.get((ref, pad.GetNumber()))
-            if not n or n in GNDISH:
+            if not n or n in RAILS:
                 continue
             c = pad.GetCenter()
             net_pads.setdefault(n, []).append(
                 (pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)))
+
+    # 電源レールしか持たない部品 (デカップリング C など) は、
+    # **そのレールを持つ固定部品のうち最も近いものの重心**を狙う。
+    rail_pads = {}
+    for ref in placed:
+        for pad in loaded[ref].Pads():
+            n = net_of.get((ref, pad.GetNumber()))
+            if n in RAILS and n not in ("GND", "/GND"):
+                c = pad.GetCenter()
+                rail_pads.setdefault(n, []).append(
+                    (pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)))
 
     ref_nets = {}
     for name, pins in nets.items():
@@ -380,6 +423,9 @@ def main():
         pts = []
         for n in ref_nets.get(ref, set()):
             pts += net_pads.get(n, [])
+        if not pts:                       # 信号ネットが無い = デカップリング等
+            for n in ref_nets.get(ref, set()):
+                pts += rail_pads.get(n, [])
         if pts:
             cx = sum(p[0] for p in pts) / len(pts)
             cy = sum(p[1] for p in pts) / len(pts)
@@ -391,21 +437,22 @@ def main():
             continue
         # 表の近傍が埋まっていたら**半田面の同じ位置**へ回す (ハウスルール 6)。
         # 真裏なら配線は短いままで済む。
-        if ref[0] in "RCLD":
+        if placer.may_go_back(ref, loaded[ref]):
             placer.to_back(loaded[ref])
             if placer.try_near(loaded[ref], cx, cy, rmax=NEAR_MM, side="B"):
                 back.append(ref)
                 continue
-            placer.to_back(loaded[ref])          # 表に戻す
+            placer.to_front(loaded[ref])
         # それでも駄目なら範囲を広げる (遠くなるので件数を記録する)
         if placer.try_near(loaded[ref], cx, cy):
             far.append(ref)
             continue
-        if ref[0] in "RCLD":
+        if placer.may_go_back(ref, loaded[ref]):
             placer.to_back(loaded[ref])
             if placer.try_near(loaded[ref], cx, cy, side="B"):
                 back.append(ref); far.append(ref)
                 continue
+            placer.to_front(loaded[ref])
         unplaced.append(ref)
 
     for fp in loaded.values():          # ハウスルール 16
