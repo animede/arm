@@ -602,6 +602,7 @@ PORT_NETS = {
     "PF5": "USART6_TX", "PF4": "USART6_RX",        # ヘッダ
     # --- 制御 ---
     "PG3": "PWR_WKUP6",                            # スタンバイ復帰
+    "PF3": "PHY_RSTN",                             # RTL8211F リセット
     "PI7": "HDMI_CT_HPD", "PI6": "HDMI_LS_OE",     # TPD12S016
     # --- 拡張ヘッダ GPIO 8 本 (pin-assignment.md 10章) ---
     "PG14": "GPIO1", "PG9": "GPIO2", "PG10": "GPIO3", "PG11": "GPIO4",
@@ -699,6 +700,108 @@ def sheet08():
     ]
 
 
+def sheet09():
+    """Ethernet RTL8211F(I)-CG — schematic-design.md 4章 / AN5489 Fig.40"""
+    R0402 = "Resistor_SMD:R_0402_1005Metric"
+    C0402 = "Capacitor_SMD:C_0402_1005Metric"
+    P = []
+    phy = {
+        # RGMII は PHY 側で直列 22R を通した後のネットに繋ぐ
+        20: "PHY_TXC", 19: "PHY_TXCTL",
+        18: "PHY_TXD0", 17: "PHY_TXD1", 16: "PHY_TXD2", 15: "PHY_TXD3",
+        27: "PHY_RXC", 26: "PHY_RXCTL",
+        25: "PHY_RXD0", 24: "PHY_RXD1", 23: "PHY_RXD2", 22: "PHY_RXD3",
+        13: "PHY_MDC", 14: "PHY_MDIO",
+        12: "PHY_RSTN", 31: "ETH1_PHY_INTN",
+        # MDI
+        1: "MDI0_P", 2: "MDI0_N", 4: "MDI1_P", 5: "MDI1_N",
+        6: "MDI2_P", 7: "MDI2_N", 9: "MDI3_P", 10: "MDI3_N",
+        39: "PHY_RSET",
+        36: "PHY_XTAL_IN", 37: "PHY_XTAL_OUT",
+        35: None,                       # CLKOUT 未使用
+        32: "PHY_CFG_EXT", 33: "PHY_CFG_LDO0", 34: "PHY_CFG_LDO1",
+        30: "PHY_REG_OUT",
+        # 電源。1.0V 系は内蔵スイッチングレギュレータから自給
+        29: "+3V3", 28: "+3V3", 11: "+3V3", 40: "+3V3",
+        21: "PHY_1V0", 3: "PHY_1V0", 8: "PHY_1V0", 38: "PHY_1V0",
+        41: "GND",
+    }
+    P.append(("U30", "arm-symbols:RTL8211F-CG", "RTL8211F(I)-CG",
+              "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm_ThermalVias",
+              200, 160, phy))
+
+    # RGMII の直列 22R。ハウスルール 13 の既定 33R ではなく AN5489 Fig.40 の 22R。
+    # ハウスルール 7 (指定部品はデータシート優先) が 13 に優先する。
+    RG = [("TXD0",), ("TXD1",), ("TXD2",), ("TXD3",), ("TX_CTL",), ("GTX_CLK",),
+          ("RXD0",), ("RXD1",), ("RXD2",), ("RXD3",), ("RX_CTL",), ("RX_CLK",)]
+    PHYSIG = {"TX_CTL": "TXCTL", "GTX_CLK": "TXC",
+              "RX_CTL": "RXCTL", "RX_CLK": "RXC"}
+    for i, (sig,) in enumerate(RG):
+        P.append((f"R{40+i}", "Device:R", "22R", R0402, 60, 60 + i * 15,
+                  {"1": f"ETH1_RGMII_{sig}",
+                   "2": f"PHY_{PHYSIG.get(sig, sig)}"}))
+    for i, (a, b) in enumerate([("ETH1_MDC", "PHY_MDC"), ("ETH1_MDIO", "PHY_MDIO")]):
+        P.append((f"R{52+i}", "Device:R", "22R", R0402, 60, 250 + i * 15,
+                  {"1": a, "2": b}))
+
+    # ストラップ (AN5489 Fig.40)。LED と兼用なので 4.7k で確定させる。
+    # PHY_AD[2:0] = 0b001 -> アドレス 1
+    # CFG_EXT=1 / CFG_LDO[1:0]=00 -> IO パッドに外部 3.3V を使う (VDD=3.3V に一致)
+    # !! RXDLY / TXDLY は PHY 側で 2ns 遅延を入れる設定。
+    #    MPU 側 SYSCFG の RGMII_ID と二重にかけないこと (要ソフト突合) !!
+    STRAP = [("PHY_RXD3", "VDD"),    # PHY_AD0 = 1
+             ("PHY_RXC", "GND"),     # PHY_AD1 = 0
+             ("PHY_RXCTL", "GND"),   # PHY_AD2 = 0
+             ("PHY_RXD0", "VDD"),    # RXDLY = 1
+             ("PHY_RXD1", "VDD"),    # TXDLY = 1
+             ("PHY_RXD2", "GND"),    # PLLOFF = 0
+             ("PHY_CFG_EXT", "VDD"),
+             ("PHY_CFG_LDO0", "GND"),
+             ("PHY_CFG_LDO1", "GND")]
+    for i, (net, to) in enumerate(STRAP):
+        P.append((f"R{54+i}", "Device:R", "4.7k", R0402, 340, 60 + i * 15,
+                  {"1": net, "2": to}))
+    # LED (510R 直列、Fig.40)
+    for i, (net, col) in enumerate([("PHY_CFG_EXT", "緑"), ("PHY_CFG_LDO0", "黄"),
+                                    ("PHY_CFG_LDO1", "緑")]):
+        P.append((f"R{63+i}", "Device:R", "510R", R0402, 400, 60 + i * 25,
+                  {"1": net, "2": f"LED_A{i}"}))
+        P.append((f"D{30+i}", "Device:LED", col,
+                  "LED_SMD:LED_0603_1608Metric", 440, 60 + i * 25,
+                  {"1": f"LED_A{i}", "2": "+3V3"}))
+
+    # 25MHz 水晶 (Table 54: 25MHz +/-50ppm、基本波 AT カット)
+    P.append(("Y3", "Device:Crystal", "25MHz +/-50ppm",
+              "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 60, 300,
+              {"1": "PHY_XTAL_IN", "2": "PHY_XTAL_OUT"}))
+    # REG_OUT の 1.0V 系 (データシート 9.1: 2.2uH または 4.7uH)
+    # !! 効率 75% 以上になるインダクタを選ぶこと。ESR で効率が変わる (9.1.4) !!
+    P.append(("L10", "Device:L", "4.7uH", "Inductor_SMD:L_1008_2520Metric",
+              400, 200, {"1": "PHY_REG_OUT", "2": "PHY_1V0"}))
+    P.append(("C320", "Device:C", "10uF/6.3V (X5R 0603)",
+              "Capacitor_SMD:C_0603_1608Metric", 440, 200,
+              {"1": "PHY_1V0", "2": "GND"}))
+    # 入力コンデンサは DVDD33 ピンの近くに置く (入力オーバーシュートを 4V 以下に)
+    for i in range(3):
+        P.append((f"C32{i+1}", "Device:C", "0.1uF/16V", C0402,
+                  340, 250 + i * 15, {"1": "+3V3", "2": "GND"}))
+    P.append(("C325", "Device:C", "10uF/16V",
+              "Capacitor_SMD:C_0805_2012Metric", 340, 310,
+              {"1": "+3V3", "2": "GND"}))
+    # RSET (外部基準抵抗)。**値がデータシート抜粋に無い。要確認**
+    P.append(("R70", "Device:R", "TBD (要確認)", R0402, 60, 340,
+              {"1": "PHY_RSET", "2": "GND"}))
+    # RJ45 (マグネティクス内蔵)。型番未定なので汎用 8 ピンで置く
+    P.append(("#FLG40", "power:PWR_FLAG", "PWR_FLAG", "", 460, 200,
+              {"1": "PHY_1V0"}))
+    P.append(("J40", "Connector_Generic:Conn_01x08",
+              "RJ45 マグネティクス内蔵 (型番未定)",
+              "Connector_RJ:RJ45_Amphenol_RJHSE5380-08", 500, 160,
+              {"1": "MDI0_P", "2": "MDI0_N", "3": "MDI1_P", "4": "MDI1_N",
+               "5": "MDI2_P", "6": "MDI2_N", "7": "MDI3_P", "8": "MDI3_N"}))
+    return P
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
@@ -709,7 +812,8 @@ def main():
             ("05-mpu-io", "5. STM32MP255 I/O ポート", sheet05),
             ("06-header", "6. 拡張ヘッダ (RPi 40pin 配置互換)", sheet06),
             ("07-usb", "7. USB Type-A x2 と ESD 保護", sheet07),
-            ("08-nor", "8. QSPI NOR W25Q128JVSIQ", sheet08)]
+            ("08-nor", "8. QSPI NOR W25Q128JVSIQ", sheet08),
+            ("09-ethernet", "9. Ethernet RTL8211F(I)-CG", sheet09)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()

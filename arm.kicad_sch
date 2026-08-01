@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "3f6fb937-5c10-467c-b1c0-d8ecebdd902b")
+	(uuid "6dd10e73-0307-47ea-bc46-fa8109d0a75d")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -21,7 +21,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "cde6df8d-c84b-4a48-ba14-2d090d57f4dc")
+		(uuid "ad5b80e1-a9aa-4741-b54a-81f0c8c876bd")
 		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
 			(at 25.4 24.7 0)
 			(effects
@@ -42,7 +42,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "2")
 				)
 			)
@@ -59,7 +59,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "7394b769-7c84-4516-bf40-0762169a7149")
+		(uuid "a4f2ae53-8c3c-4c16-8dbd-ebe92f0dbe67")
 		(property "Sheetname" "2. PMIC STPMIC25D"
 			(at 25.4 54.699999999999996 0)
 			(effects
@@ -80,7 +80,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "3")
 				)
 			)
@@ -97,7 +97,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "f44379ce-a207-4097-a3ee-bd7a62dc469f")
+		(uuid "4d2cba73-49ac-4dd4-a8d2-c15102c9e659")
 		(property "Sheetname" "3. STM32MP255 電源ピン"
 			(at 25.4 84.7 0)
 			(effects
@@ -118,7 +118,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "4")
 				)
 			)
@@ -135,7 +135,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "3e0220a1-f393-4d59-8339-fe89221317d6")
+		(uuid "caaf07ba-fc8a-4e55-a982-21eb9d1ad4c2")
 		(property "Sheetname" "4. LPDDR4 MT53E1G16D1 (16bit)"
 			(at 25.4 114.7 0)
 			(effects
@@ -156,7 +156,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "5")
 				)
 			)
@@ -173,7 +173,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "a618f46c-bbc4-4c63-9174-b6003723835e")
+		(uuid "941f1910-ef03-4873-8b5c-fb9bdee9cc85")
 		(property "Sheetname" "5. STM32MP255 I/O ポート"
 			(at 25.4 144.70000000000002 0)
 			(effects
@@ -194,7 +194,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "6")
 				)
 			)
@@ -211,7 +211,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "350c4c50-c859-474f-9e04-1c542f99b2ee")
+		(uuid "3645448a-8d31-4db0-81b6-edc95cde1e42")
 		(property "Sheetname" "6. 拡張ヘッダ (RPi 40pin 配置互換)"
 			(at 25.4 174.70000000000002 0)
 			(effects
@@ -232,7 +232,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "7")
 				)
 			)
@@ -249,7 +249,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "924f459d-f524-47d7-ac21-bd74df3fd19b")
+		(uuid "43a6a9f0-fb16-44fa-967f-389d4205673b")
 		(property "Sheetname" "7. USB Type-A x2 と ESD 保護"
 			(at 25.4 204.70000000000002 0)
 			(effects
@@ -270,7 +270,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "8")
 				)
 			)
@@ -287,7 +287,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "f8b8db58-8b16-49e4-8b71-ebe5001e27ee")
+		(uuid "e1829794-a946-4d52-9894-0c58d682714d")
 		(property "Sheetname" "8. QSPI NOR W25Q128JVSIQ"
 			(at 25.4 234.70000000000002 0)
 			(effects
@@ -308,8 +308,46 @@
 		)
 		(instances
 			(project "arm"
-				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
 					(page "9")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 265.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "a98c9de7-84b3-4d68-a17f-0374bd91c73a")
+		(property "Sheetname" "9. Ethernet RTL8211F(I)-CG"
+			(at 25.4 264.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/09-ethernet.kicad_sch"
+			(at 25.4 286.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/6dd10e73-0307-47ea-bc46-fa8109d0a75d"
+					(page "10")
 				)
 			)
 		)

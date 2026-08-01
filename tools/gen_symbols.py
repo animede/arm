@@ -21,6 +21,52 @@ SYM = REPO / "lib/arm-symbols.kicad_sym"
 GRID, PINLEN = 2.54, 2.54
 
 PARTS = {
+    # RTL8211F(I)-CG  出典: Realtek データシート Rev 1.1 の
+    # Figure 4 "Pin Assignments (40-Pin QFN)" と 6 章 Pin Descriptions。
+    # 電源ピン 3/8/38 (AVDD10) と 11/40 (AVDD3V3) は本文表で取れなかったため
+    # AN5489 Fig.40 の接続例から補った。
+    # カッコ内はストラップ機能 (LED と兼用、4.7k で確定させる)。
+    "RTL8211F-CG": {
+        "ref": "U",
+        "footprint": "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm_ThermalVias",
+        "datasheet": "https://www.realtek.com/products/"
+                     "communications-network-ics/item/rtl8211f-i-cg",
+        "descr": "10/100/1000M Ethernet transceiver, RGMII, QFN-40",
+        "halfw": 25.4,
+        "pins": [
+            # MDI (RJ45 側)
+            (1, "MDIP0", "bidirectional", "L"), (2, "MDIN0", "bidirectional", "L"),
+            (4, "MDIP1", "bidirectional", "L"), (5, "MDIN1", "bidirectional", "L"),
+            (6, "MDIP2", "bidirectional", "L"), (7, "MDIN2", "bidirectional", "L"),
+            (9, "MDIP3", "bidirectional", "L"), (10, "MDIN3", "bidirectional", "L"),
+            (39, "RSET", "passive", "L"),
+            (36, "XTAL_IN", "input", "L"), (37, "XTAL_OUT", "output", "L"),
+            (12, "~{PHYRSTB}", "input", "L"), (31, "INTB/~{PMEB}", "open_collector", "L"),
+            # RGMII (MPU 側)
+            (20, "TXC", "input", "R"), (19, "TXCTL", "input", "R"),
+            (18, "TXD0", "input", "R"), (17, "TXD1", "input", "R"),
+            (16, "TXD2", "input", "R"), (15, "TXD3", "input", "R"),
+            (27, "RXC (PHY_AD1)", "output", "R"),
+            (26, "RXCTL (PHY_AD2)", "output", "R"),
+            (25, "RXD0 (RXDLY)", "output", "R"),
+            (24, "RXD1 (TXDLY)", "output", "R"),
+            (23, "RXD2 (PLLOFF)", "output", "R"),
+            (22, "RXD3 (PHY_AD0)", "output", "R"),
+            (13, "MDC", "input", "R"), (14, "MDIO", "bidirectional", "R"),
+            (35, "CLKOUT", "output", "R"),
+            (32, "LED0 (CFG_EXT)", "output", "R"),
+            (33, "LED1 (CFG_LDO0)", "output", "R"),
+            (34, "LED2 (CFG_LDO1)", "output", "R"),
+            (30, "REG_OUT", "power_out", "R"),
+            # 電源
+            (29, "DVDD33", "power_in", "B"), (28, "DVDD_RG", "power_in", "B"),
+            (11, "AVDD3V3", "power_in", "B"), (40, "AVDD3V3", "power_in", "B"),
+            (21, "DVDD10", "power_in", "B"),
+            (3, "AVDD10", "power_in", "B"), (8, "AVDD10", "power_in", "B"),
+            (38, "AVDD10", "power_in", "B"),
+            (41, "EPAD", "power_in", "B"),
+        ],
+    },
     "TPS2052B": {
         "ref": "U",
         "footprint": "Package_SO:HVSSOP-8-1EP_3x3mm_P0.65mm_EP1.57x1.89mm_ThermalVias",
