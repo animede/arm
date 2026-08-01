@@ -186,8 +186,10 @@ def chk_decap_via(bd, rep):
     デカップリングのビアは配線工程で打つものなので、
     **未配線 (ビアも配線も 0) の段階では判定しない。**
     """
-    if not bd.vias and not bd.segs:
-        rep.info("decap-via", "未配線なので判定しない（配線時にビアを打つ）")
+    # 判定の起点は**配線の有無**。放熱ビア (tools/thermal_vias.py) は
+    # 配置段階で打つので、ビアの有無で見ると未配線でも鳴ってしまう。
+    if not bd.segs:
+        rep.info("decap-via", "未配線なので判定しない（デカップリングのビアは配線時に打つ）")
         return
     targets = []
     for fp, pad in bd.pads():

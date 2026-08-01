@@ -10,9 +10,12 @@
 # --- ハウスルール 5: 面実装パッドにビアを打たない -----------------------
 # 例外は放熱パッドのみ。THERMAL_VIA_OK という名前のルールエリアで
 # 明示的に囲んだ範囲だけ免除する (layout-rules.md 衝突 1)。
+# **関数は enclosedByArea を使う。** insideArea / intersectsArea では
+# ルールエリア内のビアが免除されず、放熱ビア 43 本が全部違反になった
+# (実測: insideArea 116 件 / intersectsArea 116 件 / enclosedByArea 0 件)。
 (rule "no_via_in_smd_pad"
-	(constraint physical_hole_clearance (min 0.05mm))
-	(condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && !A.insideArea('THERMAL_VIA_OK')")
+	(constraint physical_hole_clearance (min 0.15mm))
+	(condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && !A.enclosedByArea('THERMAL_VIA_OK')")
 	(severity error))
 
 # --- ハウスルール 15: 基板端の GND ステッチング -------------------------
@@ -49,8 +52,19 @@
 # 下記は**パッケージ寸法そのものが 0.2mm を満たせない**部品。
 #   U2  STPMIC25D VQFN-56 0.4mm  角パッド間 0.15mm (DS14278 Table 109: b=0.20 / L=0.40)
 #   U40 LT8912B   QFN-64  0.4mm  EP とパッド内端 0.15mm (LT8912 R1.7 Fig6.4)
-#   U1  TPS2052B  HVSSOP-8 0.65mm (KiCad 標準)
+#   U1  TPS2052B  HVSSOP-8 0.65mm (KiCad 標準フットプリント)
 #
-# **専用ルールは書かない。** ネットクラスの最小クリアランスが 0.1mm なので
-# 0.15mm は元から通る。緩和ルールを足すと、かえって実態を見えなくする。
+# **ネットクラスの clearance は 0.2mm** なので、部品内部のパッド間だけ
+# 0.15mm に緩める。**部品をまたぐ間隔は緩めない。**
 # **業者に最小パッド間隔 0.15mm を確認すること** (docs/pcb/fab.md)。
+#
+# 条件は **A 側だけ**で書く。A と B の両方に insideCourtyard を書くと
+# 一致しなかった (実測: 両側指定 60 件残 / 片側指定 6 件残)。
+# DRC は A/B を入れ替えても評価するので片側で足りる。
+# **副作用**: U2/U40/U1 のパッドと「隣の部品のパッド」の間隔も 0.15mm まで
+# 許してしまう。コートヤードは重なっていないので実害は出にくいが、
+# 配線後に この 3 部品の周囲を目視すること。
+(rule "datasheet_fine_pitch_intra_footprint"
+	(constraint clearance (min 0.15mm))
+	(condition "A.Type == 'Pad' && B.Type == 'Pad' && (A.insideCourtyard('U2') || A.insideCourtyard('U40') || A.insideCourtyard('U1'))")
+	(severity error))

@@ -144,8 +144,19 @@ class Placer:
                     break
             except Exception:
                 pass
-        if bb is None:
-            bb = fp.GetBoundingBox(False, False)
+        if bb is None:                 # コートヤードが無いフットプリント
+            try:
+                bb = fp.GetBoundingBox(False, False)
+            except AttributeError:     # 型が落ちている場合はパッドから作る
+                xs, ys = [], []
+                for pad in fp.Pads():
+                    c = pad.GetCenter()
+                    xs += [mm(c.x) - mm(pad.GetSizeX()) / 2,
+                           mm(c.x) + mm(pad.GetSizeX()) / 2]
+                    ys += [mm(c.y) - mm(pad.GetSizeY()) / 2,
+                           mm(c.y) + mm(pad.GetSizeY()) / 2]
+                return (min(xs) - margin, min(ys) - margin,
+                        max(xs) + margin, max(ys) + margin)
         return (mm(bb.GetLeft()) - margin, mm(bb.GetTop()) - margin,
                 mm(bb.GetRight()) + margin, mm(bb.GetBottom()) + margin)
 
@@ -220,11 +231,29 @@ def main():
         for ref, pad in pins:
             net_of[(ref, pad)] = name
 
-    b = pcbnew.LoadBoard(str(PCB))
-    # 取付穴だけ残して既存フットプリントを消す
-    for fp in list(b.GetFootprints()):
-        if not fp.GetReference().startswith("H"):
-            b.Remove(fp)
+    # **基板は毎回まっさらから作る。**
+    # 既存の基板を読んで b.Remove() で部品を消す方式にしていたが、
+    # 177 個消したところで pcbnew が落ちた (SwigPyObject 化 -> abort)。
+    # gen_project.py と同じ「外形 + 取付穴だけ」の基板を起点にすれば
+    # 削除が要らず、何度流しても同じ結果になる。
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "gp", str(REPO / "tools/gen_project.py"))
+    gp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gp)
+    with tempfile.NamedTemporaryFile(suffix=".kicad_pcb", delete=False,
+                                     mode="w", encoding="utf-8") as f:
+        f.write(gp.sexp_pcb())
+        base = f.name
+    b = pcbnew.LoadBoard(base)
+    pathlib.Path(base).unlink(missing_ok=True)
+
+    mm0 = pcbnew.ToMM
+    hole_boxes = []
+    for fp in b.GetFootprints():          # 取付穴 (この時点では取付穴だけ)
+        bb = fp.GetBoundingBox(False, False)
+        hole_boxes.append((mm0(bb.GetLeft()) - 0.35, mm0(bb.GetTop()) - 0.35,
+                           mm0(bb.GetRight()) + 0.35, mm0(bb.GetBottom()) + 0.35))
 
     # ネットを基板に登録する
     for name in sorted(nets):
@@ -232,8 +261,7 @@ def main():
             b.Add(pcbnew.NETINFO_ITEM(b, name))
 
     placer = Placer(pcbnew, b)
-    for fp in b.GetFootprints():         # 取付穴は表裏とも占有する
-        bx = placer.box_of(fp)
+    for bx in hole_boxes:                # 取付穴は表裏とも占有する
         placer.boxes["F"].append(bx)
         placer.boxes["B"].append(bx)
 
@@ -268,6 +296,27 @@ def main():
             if placer.put(loaded[ref], x, y, rot):
                 nudged.append(ref)
             placed.add(ref)
+
+    # 放熱パッドには後で貫通ビアを打つ (tools/thermal_vias.py)。
+    # **裏面も占有済みにする。** そうしないと裏面の受動部品が放熱ビアと重なる。
+    nth = 0
+    for fp in loaded.values():
+        for pad in fp.Pads():
+            try:
+                if pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+                    continue
+            except Exception:
+                continue
+            w, h = pcbnew.ToMM(pad.GetSizeX()), pcbnew.ToMM(pad.GetSizeY())
+            if w < 2.0 or h < 2.0:
+                continue
+            c = pad.GetCenter()
+            cx, cy = pcbnew.ToMM(c.x), pcbnew.ToMM(c.y)
+            m = 0.6
+            placer.boxes["B"].append((cx - w/2 - m, cy - h/2 - m,
+                                      cx + w/2 + m, cy + h/2 + m))
+            nth += 1
+    print(f"  放熱パッド {nth} 個の裏面を占有済みにした")
 
     # 2) 残りを「同じネットを共有する固定部品」の近くへ
     anchor = {}
