@@ -1,0 +1,33 @@
+# 承認部品リスト (Approved Parts List)
+# docs/pcb/parts.md の「承認部品リスト」節が参照する表。
+#
+# ここにない部品を使う場合は、なぜ既存部品で足りないかを記録してから追加する。
+# status: approved = 選定確定 / candidate = 有力だが未確定 / required = 要件のみ確定で型番未定
+#
+# 出典は docs/pcb/system-spec.md と docs/pcb/power-budget.md に対応する。
+# 受動部品 (MLCC/抵抗) はハウスルール 17 (0.1uF 以下と抵抗は 1005) と
+# ハウスルール 10 (電解コンデンサ禁止) に従い、個別型番はここでは管理しない。
+#
+category,part_number,manufacturer,description,package,key_spec,status,note
+SoC,STM32MP255DAJ3,STMicroelectronics,Dual Cortex-A35 1.5GHz + Cortex-M33 / 3D GPU+NPU 900MHz,TFBGA361 16x16mm 0.8mm pitch,TJ -40..+125C,approved,AJ=TFBGA361。LPDDR4 は 16bit 固定 (DS14285 Table 3)
+PMIC,STPMIC25,STMicroelectronics,STM32MP25 用 PMIC,QFN,VIN 2.8-5.5V / 5V 構成推奨 4.1-5.5V,approved,AN5727 の 5V wall adapter 構成
+DRAM,MT53E1G16D1,Micron,LPDDR4 16Gb (2GB) x16 single-channel single-rank,200-ball FBGA,VDD1 1.8V / VDD2/VDDQ 1.1V,approved,2400Mb/s で使用 (MP25 上限)。データシートは 4266Mb/s 品
+eMMC,MTFC16GAPALBH-IT,Micron,eMMC 5.1 16GB HS400,153-ball TFBGA 11.5x13x1.1mm,VCC 3.3V / VCCQ 1.8V / -40..+85C,approved,153-ball は JEDEC 標準。容量変更は基板改版不要
+NOR Flash,W25Q128JVSIQ,Winbond,Quad SPI NOR 128Mbit (16MB),SOIC-8,2.7-3.6V / 133MHz / -40..+85C,approved,ブート ROM の QREAD 133MHz と整合。WSON-8 品にすれば小型化可
+Ethernet PHY,RTL8211F(I)-CG,Realtek,10/100/1000M Ethernet transceiver RGMII,QFN-48,3.3V / 1.0V は内蔵レギュレータ,approved,AN5489 Fig.40 が VDD=3.3V の接続例を提示
+HDMI Bridge,LT8912B,Lontium,MIPI DSI to HDMI 1.4 bridge,QFN64 7.5x7.5mm,1.8V 単一 / 1080p60 / -40..+85C,approved,DDC と HDCP 非対応。基板の動作温度上限を決めている
+HDMI Companion,TPD12S016,Texas Instruments,HDMI ESD + DDC/HPD レベル変換 + 5V ロードスイッチ,RKT (UQFN-24) 4.0x2.0mm,VCCA 1.1-3.6V / VCC5V 4.5-5.5V / 5V_OUT 55mA,approved,PW (TSSOP-24) も可。制御に GPIO 2 本 (CT_HPD / LS_OE)
+USB Power Switch,TPS2052B,Texas Instruments,2ch USB 電源スイッチ,DGN (HVSSOP-8) または DRB (SON-8),500mA/ch 連続 / IOS 1.3A max / EN アクティブハイ,approved,SOIC-8 (D) は熱抵抗が高いので不可。DRB のみ IOC トリップ閾値を持つ
+SD ESD Protection,TPD6E05U06,Texas Instruments,6ch ESD 保護アレイ,,0.47pF / 6Gbps / IEC61000-4-2,candidate,microSD の CLK/CMD/D0-D3 用。代替 ST EMIF06-MSD03F3 (EMI フィルタ付き)
+Ethernet ESD Protection,HSP051-4M10,STMicroelectronics,MDI 差動ペア用 ESD 保護,,,candidate,AN5489 Fig.40 が 2 個使用を提示
+USB ESD Protection,USBLC6-2SC6,STMicroelectronics,USB2 D+/D- 用 低容量 ESD 保護,SOT-23-6,USB 2.0 HS 480Mbps 対応,candidate,ポートごとに 1 個 計 2 個。代替 TI TPD2EUSB30。筐体なしで人が直接触るため必須 (placement.md 4 章)
+RJ45,,,マグネティクス内蔵 RJ45 コネクタ,,1000BASE-T,required,型番未定。機構要求で決まる
+HDMI Connector,,,HDMI Type-A レセプタクル,,HDMI 1.4,required,型番未定
+USB Connector,,,USB 2.0 Type-A レセプタクル x2,,,required,型番未定
+microSD Socket,,,microSD ソケット プッシュプッシュ + カード検出,,-40..+85C,required,型番未定。実装高さ・挿入方向・基板端位置で決まる
+DC Jack,,,DC 入力コネクタ,,5V 4A,required,バレルジャックまたはターミナルブロック。USB Type-C は使用不可 (5V/4A は PD 標準外)
+Expansion Header,,,2x20 2.54mm ピンヘッダ,,Raspberry Pi 40 ピン配置互換,required,型番未定
+Crystal,,,25MHz 水晶 (RTL8211F 用),,,required,RCC から 25MHz を供給できるなら省略可 (AN5489 Fig.40)
+Crystal,,,HSE 用水晶,,,required,周波数は要確定 (リファレンスマニュアル参照)
+Fuse,FHC32 402 XD,釜屋電機,角板形チップヒューズ 定格 4.0A オプションコード AD,3.2x1.6mm,DC32V / 遮断容量 50A / 内部抵抗 19mOhm max / 250%で5s max 溶断,approved,AD は定常 80% 以下推奨 -> 4.0x0.8=3.2A に対し実使用 2.8A。net-currents.csv の +5V_IN=4.0A の根拠。**一度切れたら交換が必要**
+Reverse Polarity Protection,,,逆接続保護,,,required,チップヒューズと組み合わせるクランプ方式 (ショットキー等) が未確定

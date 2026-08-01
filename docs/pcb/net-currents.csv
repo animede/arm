@@ -1,0 +1,37 @@
+# ネットごとの最大電流。ハウスルール 8 (配線幅) と 9 (ビア数) の判定に使う。
+# 基板データからは推定できないため、ここで宣言する。
+# 未記載のネットはネットクラスの既定値で扱われ、個別判定されない。
+#
+# 対象基板: STM32MP255 SBC (docs/pcb/system-spec.md)
+#
+# 宣言の根拠は「そのネットに流しうる最大電流 = 供給源の電流制限値」とする。
+# 負荷の実消費ではなく供給源の上限で銅箔を設計する。負荷側の見積もりが外れても
+# 配線が焼けないため。根拠は note 列に必ず書く。実測や部品確定で
+# 供給源の制限値が変わったら、この表を先に直してから配線幅を見直す。
+#
+# レギュレータ定格の出典: AN5727 Fig.1 (STPMIC25 5V wall adapter 構成)
+# レール割り当ての出典:   docs/pcb/power-tree.md
+#
+# !! 未確定 !! 以下は数値を入れていない。推測で埋めない (CLAUDE.md)。
+#   VDDIO_EMMC / VDDIO_NOR  eMMC と NOR の品種が未確定 (1.8V か 3.3V か)。
+#           どちらも VDDIO 給電なので +3V3 か VDDA1V8 の分岐になる。
+#
+net,current_a,note
++5V_IN,4.0,入力保護チップヒューズ (釜屋電機 FHC32 402 XD) の定格電流。通常動作は約 2.8A (docs/pcb/power-budget.md 6.1)。AD のディレーティング 80% で使用可能な定常電流は 3.2A なので 2.8A は範囲内
+GND,4.0,リターン合計。+5V_IN と同値
+VDDCPU,1.0,STPMIC25 BUCK1 定格 1A。0.80V (OD 0.91V)。Cortex-A35 / D1 ドメイン
+VDDCORE,2.0,STPMIC25 BUCK2 定格 2A。0.82V。D2 デジタル全般
+VDDGPU,2.0,STPMIC25 BUCK3 定格 2A。0.80V (OD 0.90V)。GPU/NPU
+VDD,0.5,STPMIC25 BUCK4 定格 0.5A。3.3V。MPU 汎用 I/O (UART/I2C/GPIO ヘッダ RGMII)
+VDDA1V8,0.5,STPMIC25 BUCK5 定格 0.5A。1.8V。VDDA18PLLx / USB / DDR / ADC / DSI
+VDD2_DDR,1.5,STPMIC25 BUCK6 定格 1.5A。1.1V。LPDDR4 VDD2+VDDQ と MPU VDDQDDR
++3V3,2.5,STPMIC25 BUCK7 定格 2.5A。周辺 IC 全般 + LDO7/8 の入力。本基板で最大の 3.3V 経路
+VDDA1V8_AON,0.02,STPMIC25 LDO1 定格 20mA。1.8V 常時オン
+VCC_EMMC,0.4,STPMIC25 LDO2 定格 400mA。eMMC VCC。電圧 2.9V/3.3V は要確定
+VDD1_DDR,0.12,STPMIC25 LDO3 定格 120mA。1.8V。LPDDR4 VDD1。LPDDR4 の IDD と要突合
+VDD3V3_USB,0.05,STPMIC25 LDO4 定格 50mA。VDD33USB / VDD33UCPD
+VCC_SDCARD,0.4,STPMIC25 LDO7 定格 400mA。microSD の VDD
+VDDIO_SDCARD,0.15,STPMIC25 LDO8 定格 150mA。VDDIO1 (SDMMC1 IO)。3.3V/1.8V 動的切替
+VBUS_USB1,1.3,TPS2052B の短絡出力電流 IOS 最大値 (-40〜125C)。通常は 500mA だが短絡時は IOS で定電流保持されるので配線はこれに耐える必要がある
+VBUS_USB2,1.3,TPS2052B の短絡出力電流 IOS 最大値 (-40〜125C)。通常は 500mA だが短絡時は IOS で定電流保持されるので配線はこれに耐える必要がある
+HDMI_5V,0.055,HDMI 規格が pin 18 に要求する供給電流
