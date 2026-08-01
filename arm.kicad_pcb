@@ -42,7 +42,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "a5ce1e35-9be0-44b9-abc7-b1b7b6cbe649")
+		(uuid "4dab28c6-161f-407f-9482-164e1932aeff")
 	)
 	(gr_line
 		(start 95.0 0)
@@ -52,7 +52,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "cb81e163-6319-4d6a-b7c2-ceeac7936418")
+		(uuid "089d8314-227a-4891-bbb3-683476ea37ef")
 	)
 	(gr_line
 		(start 95.0 70.0)
@@ -62,7 +62,7 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "e2268fc5-4b63-4442-b386-21cb0495f5ed")
+		(uuid "e2ae8f8b-fa23-41ea-a459-4f779f586f3b")
 	)
 	(gr_line
 		(start 0 70.0)
@@ -72,11 +72,11 @@
 			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "4471898e-76ab-4737-aa74-2eea318e5cad")
+		(uuid "e7b606cf-38fe-4c17-a9ac-5b239096312d")
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3"
 		(layer "F.Cu")
-		(uuid "a2d38fdf-a614-4dde-a3cf-4736d755aae6")
+		(uuid "d0e122bb-e265-4b6d-8434-aa8fffb23d2c")
 		(at 3.5 3.5)
 		(descr "M3 取付穴。コネクタ挿抜の応力をここで受ける")
 		(tags "mountinghole M3")
@@ -84,7 +84,7 @@
 		(property "Reference" "H1"
 			(at 0 -4.15 0)
 			(layer "F.Fab")
-			(uuid "82db5523-c5c2-49f8-a721-b62b41222012")
+			(uuid "7531cf02-f80d-4c61-8df3-382b94cb943d")
 			(effects
 				(font
 					(size 1 1)
@@ -95,7 +95,7 @@
 		(property "Value" "MountingHole_3.2mm_M3"
 			(at 0 4.15 0)
 			(layer "F.Fab")
-			(uuid "a7674517-42ea-48bd-b4ae-8e81fe409407")
+			(uuid "874405b2-9a9a-4667-b05e-0ab7360261e4")
 			(hide yes)
 			(effects
 				(font
@@ -113,7 +113,7 @@
 			)
 			(fill no)
 			(layer "Cmts.User")
-			(uuid "c67099df-66b2-4c2a-a659-35229d91d559")
+			(uuid "1b5b224a-30e6-4cc1-848b-ee4e0700d7bb")
 		)
 		(fp_circle
 			(center 0 0)
@@ -124,19 +124,19 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "1452c6f3-5af6-47b1-bcdd-5a6cd66cdd40")
+			(uuid "e97c5138-f383-4bf8-8be9-f6271765f83f")
 		)
 		(pad "" np_thru_hole circle
 			(at 0 0)
 			(size 3.2 3.2)
 			(drill 3.2)
 			(layers "*.Cu" "*.Mask")
-			(uuid "f714c8bc-3196-4ad8-918d-d3d9aa9298a3")
+			(uuid "e4d60ab3-ca1d-4f22-8f61-ae6efde1df93")
 		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3"
 		(layer "F.Cu")
-		(uuid "95807833-6574-461e-982a-98278ef18ddf")
+		(uuid "61043f6d-f210-4f98-b32f-762cfca350b4")
 		(at 91.5 3.5)
 		(descr "M3 取付穴。コネクタ挿抜の応力をここで受ける")
 		(tags "mountinghole M3")
@@ -144,7 +144,7 @@
 		(property "Reference" "H2"
 			(at 0 -4.15 0)
 			(layer "F.Fab")
-			(uuid "b1080f52-963c-4beb-aa67-322dd26cf776")
+			(uuid "7942da91-6de8-4785-8bb5-044ae1121802")
 			(effects
 				(font
 					(size 1 1)
@@ -155,7 +155,7 @@
 		(property "Value" "MountingHole_3.2mm_M3"
 			(at 0 4.15 0)
 			(layer "F.Fab")
-			(uuid "56505e2b-cf79-423b-b977-cc53ae55bcbd")
+			(uuid "13a1993b-d648-42fb-bc47-e0215053dc68")
 			(hide yes)
 			(effects
 				(font
@@ -173,7 +173,7 @@
 			)
 			(fill no)
 			(layer "Cmts.User")
-			(uuid "12c389bc-da69-408c-9a47-3b552987a2c2")
+			(uuid "ac64bceb-8ab9-48b9-9381-5d4993bda293")
 		)
 		(fp_circle
 			(center 0 0)
@@ -184,19 +184,19 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "c86e7e61-74a4-402a-9a59-31e9358eb7eb")
+			(uuid "02ef4c90-8895-4151-ae71-9be35ad5f346")
 		)
 		(pad "" np_thru_hole circle
 			(at 0 0)
 			(size 3.2 3.2)
 			(drill 3.2)
 			(layers "*.Cu" "*.Mask")
-			(uuid "c3ff34a7-3709-4946-a0b3-e739bc0a300f")
+			(uuid "20e70f1f-680a-459d-8bf5-f2b4537fd36e")
 		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3"
 		(layer "F.Cu")
-		(uuid "dfb6fd59-b6ff-4551-a0ee-2d397df235a7")
+		(uuid "5b728c21-d82e-4a94-9023-f2f8ae52f3bc")
 		(at 3.5 66.5)
 		(descr "M3 取付穴。コネクタ挿抜の応力をここで受ける")
 		(tags "mountinghole M3")
@@ -204,7 +204,7 @@
 		(property "Reference" "H3"
 			(at 0 -4.15 0)
 			(layer "F.Fab")
-			(uuid "2d49e747-cc2d-4427-b985-94b00ffd7e77")
+			(uuid "d2aca38f-931d-4c19-b1ad-8e312e76b193")
 			(effects
 				(font
 					(size 1 1)
@@ -215,7 +215,7 @@
 		(property "Value" "MountingHole_3.2mm_M3"
 			(at 0 4.15 0)
 			(layer "F.Fab")
-			(uuid "8dca6add-b6db-4aa1-b543-17d5edaf483f")
+			(uuid "78150985-57cc-4dbd-9829-4e4b6c7ec364")
 			(hide yes)
 			(effects
 				(font
@@ -233,7 +233,7 @@
 			)
 			(fill no)
 			(layer "Cmts.User")
-			(uuid "451a190c-ab6c-4288-9fb1-44e89ed5676f")
+			(uuid "35a4d28b-35da-4cad-b543-407ddb2514df")
 		)
 		(fp_circle
 			(center 0 0)
@@ -244,19 +244,19 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "efcc16e0-57e3-4800-8978-b3e1ae361f56")
+			(uuid "8008439b-8596-41ba-9f7a-0f991ea4dd0e")
 		)
 		(pad "" np_thru_hole circle
 			(at 0 0)
 			(size 3.2 3.2)
 			(drill 3.2)
 			(layers "*.Cu" "*.Mask")
-			(uuid "8f650a3a-7096-4848-8608-b8332b72495d")
+			(uuid "b2eea60d-496a-4604-827a-12efeeb44afc")
 		)
 	)
 	(footprint "MountingHole:MountingHole_3.2mm_M3"
 		(layer "F.Cu")
-		(uuid "90169a2b-8f9c-449e-9c28-b880305452ae")
+		(uuid "0f90fafa-26cb-4d83-9ff3-56761f73b891")
 		(at 91.5 66.5)
 		(descr "M3 取付穴。コネクタ挿抜の応力をここで受ける")
 		(tags "mountinghole M3")
@@ -264,7 +264,7 @@
 		(property "Reference" "H4"
 			(at 0 -4.15 0)
 			(layer "F.Fab")
-			(uuid "482de57d-5a8c-4f69-8df1-e7ab959afe07")
+			(uuid "874b6c5e-2030-43dc-a372-5cde582ef891")
 			(effects
 				(font
 					(size 1 1)
@@ -275,7 +275,7 @@
 		(property "Value" "MountingHole_3.2mm_M3"
 			(at 0 4.15 0)
 			(layer "F.Fab")
-			(uuid "e701a547-2087-4d3f-937c-491ec9eb211e")
+			(uuid "e1dafde6-99a0-40ab-8466-70a887962a28")
 			(hide yes)
 			(effects
 				(font
@@ -293,7 +293,7 @@
 			)
 			(fill no)
 			(layer "Cmts.User")
-			(uuid "9219193f-13e6-4d58-ac09-6b7ee71da13a")
+			(uuid "d7db5bcc-fcf1-4f73-a6bc-1351beaf720a")
 		)
 		(fp_circle
 			(center 0 0)
@@ -304,14 +304,14 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "cd0feaae-a03f-44f3-ad2f-e4a50d38dc1d")
+			(uuid "725404e5-ca6e-4f2a-b8c9-1eee6026eeae")
 		)
 		(pad "" np_thru_hole circle
 			(at 0 0)
 			(size 3.2 3.2)
 			(drill 3.2)
 			(layers "*.Cu" "*.Mask")
-			(uuid "0a6ce8d0-1ede-408d-ac06-5b7f5df38c20")
+			(uuid "50432566-7767-40c9-bae8-1846199ad9de")
 		)
 	)
 	(embedded_fonts no)

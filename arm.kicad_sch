@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_project.py")
 	(generator_version "10.0")
-	(uuid "96867deb-f07e-489f-8d35-ae708ef16582")
+	(uuid "cfdb59f5-57fe-4ca4-a62d-48c2b12a04be")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
