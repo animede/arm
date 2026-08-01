@@ -69,6 +69,10 @@ def sym_pins(lib, name, unit=1):
     分かれているので、指定ユニットのものだけを見る。
     """
     blk = sym_block(lib, name)
+    # 派生シンボル ((extends "親")) はピンを持たないので親をたどる
+    ext = re.search(r'\(extends "([^"]+)"\)', blk)
+    if ext:
+        blk = sym_block(lib, ext.group(1))
     subs = [(m.start(), int(m.group(2))) for m in UNIT_RE.finditer(blk)]
     if subs:
         # ユニット 0 は全ユニット共通の図形。目的のユニットの範囲を切り出す
@@ -88,6 +92,29 @@ def lib_symbols_block(used):
     out = ["\t(lib_symbols\n"]
     for lib, name in sorted(used):
         blk = sym_block(lib, name)
+        # 派生シンボルは親の図形定義を取り込んで自己完結させる。
+        # 取り込むのは親のサブシンボル ("<親>_<unit>_<style>") だけ。
+        # 親の property まで持ってくると子の property と重複して
+        # KiCad がシートごと読み込めなくなる。
+        ext = re.search(r'\(extends "([^"]+)"\)', blk)
+        if ext:
+            pname = ext.group(1)
+            parent = sym_block(lib, pname)
+            subs = []
+            for m in re.finditer(rf'\(symbol "{re.escape(pname)}_\d+_\d+"', parent):
+                d, j = 0, m.start()
+                while True:
+                    if parent[j] == "(":
+                        d += 1
+                    elif parent[j] == ")":
+                        d -= 1
+                        if d == 0:
+                            break
+                    j += 1
+                subs.append(parent[m.start():j + 1]
+                            .replace(f'"{pname}_', f'"{name}_', 1))
+            blk = (blk.replace(ext.group(0), "").rstrip().rstrip(")").rstrip()
+                   + "\n\t\t" + "\n\t\t".join(subs) + "\n\t)")
         blk = blk.replace(f'(symbol "{name}"', f'(symbol "{lib}:{name}"', 1)
         out.append("\t\t" + blk.replace("\n", "\n\t\t") + "\n")
     out.append("\t)\n")
@@ -552,13 +579,137 @@ def sheet04():
     return P
 
 
+# MPU のポートピン割り当て (docs/pcb/pin-assignment.md)。
+# ポート名 -> ネット名。ここに無いポートピンは開放 (no-connect)。
+PORT_NETS = {
+    # --- Ethernet ETH1 (pin-assignment.md 3章、p.59/61/69 で確認) ---
+    "PA15": "ETH1_RGMII_TXD0",  "PC1": "ETH1_RGMII_TXD1",
+    "PH10": "ETH1_RGMII_TXD2",  "PH11": "ETH1_RGMII_TXD3",
+    "PA13": "ETH1_RGMII_TX_CTL", "PC0": "ETH1_RGMII_GTX_CLK",
+    "PF1": "ETH1_RGMII_RXD0",   "PC2": "ETH1_RGMII_RXD1",
+    "PH12": "ETH1_RGMII_RXD2",  "PH13": "ETH1_RGMII_RXD3",
+    "PA11": "ETH1_RGMII_RX_CTL", "PA14": "ETH1_RGMII_RX_CLK",
+    "PF0": "ETH1_MDC",          "PF2": "ETH1_MDIO",
+    "PA12": "ETH1_PHY_INTN",
+    # --- I2C 5 系統 (pin-assignment.md 7章) ---
+    "PH3": "I2C7_SCL", "PH7": "I2C7_SDA",          # PMIC
+    "PG13": "I2C1_SCL", "PI1": "I2C1_SDA",         # ヘッダ #1
+    "PG6": "I2C6_SCL", "PG5": "I2C6_SDA",          # ヘッダ #2
+    "PC6": "I2C4_SCL", "PC5": "I2C4_SDA",          # LT8912B 制御
+    "PG1": "I2C3_SCL", "PG2": "I2C3_SDA",          # HDMI DDC
+    # --- UART ---
+    "PA0": "UART5_TX", "PB15": "UART5_RX",         # コンソール / ブート ROM
+    "PF5": "USART6_TX", "PF4": "USART6_RX",        # ヘッダ
+    # --- 制御 ---
+    "PG3": "PWR_WKUP6",                            # スタンバイ復帰
+    "PI7": "HDMI_CT_HPD", "PI6": "HDMI_LS_OE",     # TPD12S016
+    # --- 拡張ヘッダ GPIO 8 本 (pin-assignment.md 10章) ---
+    "PG14": "GPIO1", "PG9": "GPIO2", "PG10": "GPIO3", "PG11": "GPIO4",
+    "PF14": "GPIO5", "PG7": "GPIO6", "PG12": "GPIO7", "PF13": "GPIO8",
+    # --- QSPI NOR (OCTOSPIM_P1、Table 6) ---
+    "PD0": "NOR_CLK", "PD3": "NOR_NCS",
+    "PD4": "NOR_IO0", "PD5": "NOR_IO1", "PD6": "NOR_IO2", "PD7": "NOR_IO3",
+    # --- microSD (SDMMC1) ---
+    "PE0": "SD_D2", "PE1": "SD_D3", "PE2": "SD_CMD",
+    "PE3": "SD_CK", "PE4": "SD_D0", "PE5": "SD_D1",
+    # --- eMMC (SDMMC2, 8bit HS400) ---
+    "PE13": "EMMC_D0", "PE11": "EMMC_D1", "PE8": "EMMC_D2", "PE12": "EMMC_D3",
+    "PE10": "EMMC_D4", "PE9": "EMMC_D5", "PE6": "EMMC_D6", "PE7": "EMMC_D7",
+    "PE15": "EMMC_CMD", "PE14": "EMMC_CK",
+}
+
+
+def sheet05():
+    """MPU のポートピン (ユニット 4/5/6)。
+
+    ポートユニットはここに 1 回だけ置き、他シートはグローバルラベルで参照する。
+    ユニットは 1 箇所にしか配置できないため、機能ごとにシートを分けると
+    同じユニットを複数シートに置けなくなる。
+    """
+    import csv
+    balls = {r["pin"]: r["ball"] for r in csv.DictReader(
+        l for l in (REPO / "tools/data/mp255-tfbga361-balls.csv")
+        .open(encoding="utf-8") if not l.startswith("#"))}
+    import re as _re
+    groups = {4: _re.compile(r"^P[ABC]\d"), 5: _re.compile(r"^P[DEFG]\d"),
+              6: _re.compile(r"^P[HIZ]\d")}
+    P = []
+    for ui, pat in groups.items():
+        nets = {balls[p]: PORT_NETS.get(p)      # 割り当てが無ければ開放
+                for p in balls if pat.match(p)}
+        P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
+                  "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
+                  60 + (ui - 4) * 200, 120, nets, ui))
+    return P
+
+
+def sheet06():
+    """拡張ヘッダ (Raspberry Pi 40 ピン配置互換) — pin-assignment.md 10章"""
+    HDR = {1: "+3V3", 2: "+5V_IN", 3: "I2C1_SDA", 4: "+5V_IN",
+           5: "I2C1_SCL", 6: "GND", 7: "GPIO1", 8: "USART6_TX",
+           9: "GND", 10: "USART6_RX", 11: "GPIO2", 12: "GPIO3",
+           13: "GPIO4", 14: "GND", 15: "GPIO5", 16: "GPIO6",
+           17: "+3V3", 18: "GPIO7", 20: "GND", 22: "GPIO8",
+           25: "GND", 30: "GND", 34: "GND", 39: "GND"}
+    # Pi の SPI0 (19/21/23/24/26) と ID EEPROM (27/28) は意図的に NC。
+    # 素の GPIO を割り当てると SPI を期待する HAT が誤動作するため。
+    for p in range(1, 41):
+        HDR.setdefault(p, None)
+    P = [("J20", "Connector_Generic:Conn_02x20_Odd_Even",
+          "RPi 40pin 互換 (GPIO 8 本実装)",
+          "Connector_PinHeader_2.54mm:PinHeader_2x20_P2.54mm_Vertical",
+          80, 120, HDR)]
+    # ヘッダ 3V3 は BUCK7 (+3V3) から取る。VDD (BUCK4 0.5A) から取ってはいけない
+    P.append(("C300", "Device:C", "10uF/10V",
+              "Capacitor_SMD:C_0805_2012Metric", 200, 60,
+              {"1": "+3V3", "2": "GND"}))
+    P.append(("C301", "Device:C", "10uF/16V",
+              "Capacitor_SMD:C_0805_2012Metric", 240, 60,
+              {"1": "+5V_IN", "2": "GND"}))
+    return P
+
+
+def sheet07():
+    """USB Type-A x2 と ESD 保護 — schematic-design.md 6章"""
+    P = []
+    for i, (dp, dm, vbus) in enumerate(
+            [("USBH_HS_DP", "USBH_HS_DM", "VBUS_USB1"),
+             ("USB3DR_DP", "USB3DR_DM", "VBUS_USB2")], start=1):
+        # 筐体が無く人が直接触るので ESD 保護は必須 (placement.md 4章)
+        P.append((f"U1{i}0", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6",
+                  "Package_TO_SOT_SMD:SOT-23-6", 80, 100 + (i - 1) * 120,
+                  {"1": dm, "6": dm, "3": dp, "4": dp, "2": "GND", "5": vbus}))
+        P.append((f"J3{i}", "Connector:USB_A", f"USB2.0 Type-A #{i}",
+                  "Connector_USB:USB_A_Molex_67643_Horizontal",
+                  200, 100 + (i - 1) * 120,
+                  {"1": vbus, "2": dm, "3": dp, "4": "GND", "SH": "GND"}))
+    return P
+
+
+def sheet08():
+    """QSPI NOR — schematic-design.md 7.3"""
+    return [
+        ("U20", "Memory_Flash:W25Q128JVS", "W25Q128JVSIQ",
+         "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm", 100, 120,
+         {"1": "NOR_NCS", "2": "NOR_IO1", "3": "NOR_IO2", "4": "GND",
+          "5": "NOR_IO0", "6": "NOR_CLK", "7": "NOR_IO3", "8": "+3V3"}),
+        ("C310", "Device:C", "0.1uF/16V",
+         "Capacitor_SMD:C_0402_1005Metric", 200, 120,
+         {"1": "+3V3", "2": "GND"}),
+    ]
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
     defs = [("01-power-input", "1. DC 入力と 5V 配電 / USB 電源スイッチ", sheet01),
             ("02-pmic", "2. PMIC STPMIC25D", sheet02),
             ("03-mpu-power", "3. STM32MP255 電源ピン", sheet03),
-            ("04-ddr", "4. LPDDR4 MT53E1G16D1 (16bit)", sheet04)]
+            ("04-ddr", "4. LPDDR4 MT53E1G16D1 (16bit)", sheet04),
+            ("05-mpu-io", "5. STM32MP255 I/O ポート", sheet05),
+            ("06-header", "6. 拡張ヘッダ (RPi 40pin 配置互換)", sheet06),
+            ("07-usb", "7. USB Type-A x2 と ESD 保護", sheet07),
+            ("08-nor", "8. QSPI NOR W25Q128JVSIQ", sheet08)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()

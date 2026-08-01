@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "e635b0b4-c098-4291-ae18-42f8e5ea08b3")
+	(uuid "3f6fb937-5c10-467c-b1c0-d8ecebdd902b")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -21,7 +21,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "6c401a5c-3bb7-4d50-89c2-0cc665f92455")
+		(uuid "cde6df8d-c84b-4a48-ba14-2d090d57f4dc")
 		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
 			(at 25.4 24.7 0)
 			(effects
@@ -42,7 +42,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
 					(page "2")
 				)
 			)
@@ -59,7 +59,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "9c02aa73-356c-495e-a37e-6b24d7f2b741")
+		(uuid "7394b769-7c84-4516-bf40-0762169a7149")
 		(property "Sheetname" "2. PMIC STPMIC25D"
 			(at 25.4 54.699999999999996 0)
 			(effects
@@ -80,7 +80,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
 					(page "3")
 				)
 			)
@@ -97,7 +97,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "740c15ae-8916-4da1-ad62-93987f010773")
+		(uuid "f44379ce-a207-4097-a3ee-bd7a62dc469f")
 		(property "Sheetname" "3. STM32MP255 電源ピン"
 			(at 25.4 84.7 0)
 			(effects
@@ -118,7 +118,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
 					(page "4")
 				)
 			)
@@ -135,7 +135,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "8a5d5a5d-629d-4359-8b4a-150626828692")
+		(uuid "3e0220a1-f393-4d59-8339-fe89221317d6")
 		(property "Sheetname" "4. LPDDR4 MT53E1G16D1 (16bit)"
 			(at 25.4 114.7 0)
 			(effects
@@ -156,8 +156,160 @@
 		)
 		(instances
 			(project "arm"
-				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
 					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 145.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "a618f46c-bbc4-4c63-9174-b6003723835e")
+		(property "Sheetname" "5. STM32MP255 I/O ポート"
+			(at 25.4 144.70000000000002 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/05-mpu-io.kicad_sch"
+			(at 25.4 166.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 175.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "350c4c50-c859-474f-9e04-1c542f99b2ee")
+		(property "Sheetname" "6. 拡張ヘッダ (RPi 40pin 配置互換)"
+			(at 25.4 174.70000000000002 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/06-header.kicad_sch"
+			(at 25.4 196.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 205.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "924f459d-f524-47d7-ac21-bd74df3fd19b")
+		(property "Sheetname" "7. USB Type-A x2 と ESD 保護"
+			(at 25.4 204.70000000000002 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/07-usb.kicad_sch"
+			(at 25.4 226.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 235.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "f8b8db58-8b16-49e4-8b71-ebe5001e27ee")
+		(property "Sheetname" "8. QSPI NOR W25Q128JVSIQ"
+			(at 25.4 234.70000000000002 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/08-nor.kicad_sch"
+			(at 25.4 256.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/3f6fb937-5c10-467c-b1c0-d8ecebdd902b"
+					(page "9")
 				)
 			)
 		)
