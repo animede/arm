@@ -10,7 +10,7 @@
 #
 category,part_number,manufacturer,description,package,key_spec,status,note
 SoC,STM32MP255DAJ3,STMicroelectronics,Dual Cortex-A35 1.5GHz + Cortex-M33 / 3D GPU+NPU 900MHz,TFBGA361 16x16mm 0.8mm pitch,TJ -40..+125C,approved,AJ=TFBGA361。LPDDR4 は 16bit 固定 (DS14285 Table 3)
-PMIC,STPMIC25,STMicroelectronics,STM32MP25 用 PMIC,QFN,VIN 2.8-5.5V / 5V 構成推奨 4.1-5.5V,approved,AN5727 の 5V wall adapter 構成
+PMIC,STPMIC25DPQR,STMicroelectronics,STM32MP25 用 PMIC (品種 D),VQFN-56L 6.5x6.5x0.9mm 0.4mm ピッチ,VIN 2.8-5.5V / BUCK4(VIO) 既定 3.3V / VINOK 4.0V,approved,**B は BUCK4 が 1.8V 既定なので使用不可**。D は LDO7/LDO8 が既定で Bypass rank4 のため SD カード電源が自動で立ち上がり SD ブートに有利 (DS14278 Table 1/110)
 DRAM,MT53E1G16D1,Micron,LPDDR4 16Gb (2GB) x16 single-channel single-rank,200-ball FBGA,VDD1 1.8V / VDD2/VDDQ 1.1V,approved,2400Mb/s で使用 (MP25 上限)。データシートは 4266Mb/s 品
 eMMC,MTFC16GAPALBH-IT,Micron,eMMC 5.1 16GB HS400,153-ball TFBGA 11.5x13x1.1mm,VCC 3.3V / VCCQ 1.8V / -40..+85C,approved,153-ball は JEDEC 標準。容量変更は基板改版不要
 NOR Flash,W25Q128JVSIQ,Winbond,Quad SPI NOR 128Mbit (16MB),SOIC-8,2.7-3.6V / 133MHz / -40..+85C,approved,ブート ROM の QREAD 133MHz と整合。WSON-8 品にすれば小型化可

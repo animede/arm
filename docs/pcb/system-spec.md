@@ -25,7 +25,7 @@
 | UART / I2C / GPIO | 2.54mm ヘッダに **3.3V** レベルで引き出し | AN5489 8.5 |
 | 電源入力 | **DC 5V / 4A（20W）**（STPMIC25 の 5V wall adapter 構成）<br/>**Type-C 不可**（下記） | AN5727 / `power-budget.md` |
 | 拡張ヘッダ | **Raspberry Pi 40 ピン配置互換**（電気的のみ、機構 HAT 互換なし）<br/>GPIO は 8 本実装、SPI0 / ID EEPROM は NC | `pin-assignment.md` 10 章 |
-| PMIC | **STPMIC25** | AN5727 / AN5489 Fig.24 |
+| PMIC | **STPMIC25D**（BUCK4 既定 3.3V。B は 1.8V 既定で使用不可） | AN5727 / AN5489 Fig.24 |
 | 層構成 | 4 層（`docs/pcb/stackup.md`）。**361 ボール BGA のファンアウト次第で 6 層に上げる可能性が高い** | ハウスルール 18 |
 | 基板の動作温度 | **-40〜+85℃**（**LT8912B が律速**。SoC 単体は TJ +125℃ まで） | 各部品 |
 
