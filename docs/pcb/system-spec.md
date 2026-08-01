@@ -13,7 +13,7 @@
 |---|---|---|
 | SoC | **STM32MP255DAJ3**<br/>TFBGA361 16×16mm / 0.8mm ピッチ / 361 ボール<br/>Dual Cortex-A35 **1.5GHz** + Cortex-M33、3D GPU/NPU **900MHz**、TJ -40〜+125℃ | DS14285 Rev 5 発注情報 |
 | DRAM | **Micron MT53E1G16D1**<br/>LPDDR4 16Gb = **2GB**、**x16（16bit）**、200-ball single-channel single-rank FBGA | DS14285 Table 3 |
-| eMMC | **Micron MTFC16GAPALBH-IT**<br/>16GB、eMMC 5.1、HS400、153-ball TFBGA 11.5×13×1.1mm<br/>VCC 3.3V / VCCQ 1.8V、**-40〜+85℃** | Micron e.MMC (Industrial) Rev. C |
+| eMMC | **Micron MTFC16GAPALBH-IT**<br/>16GB、eMMC 5.1、**HS200**（MP25 は HS400 非対応）、153-ball TFBGA 11.5×13×1.1mm<br/>VCC 3.3V / VCCQ 1.8V、**-40〜+85℃** | Micron e.MMC (Industrial) Rev. C |
 | microSD | プッシュプッシュ + カード検出スイッチのソケット（SDMMC1、UHS-I、VDDIO1 で 3.3V ⇄ 1.8V 動的切替）<br/>ESD 保護に **TI TPD6E05U06**（6ch、0.47pF） | — |
 | QSPI NOR | **Winbond W25Q128JVSIQ**<br/>128Mbit (16MB)、2.7–3.6V、**133MHz** Quad SPI、SOIC-8、**-40〜+85℃** | W25Q128JV データシート |
 | HDMI コンパニオン | **TI TPD12S016**<br/>DDC/HPD/CEC のレベル変換 + TMDS の ESD 保護 + 5V の 55mA 電流制限 | SLLSE96F |
@@ -179,7 +179,7 @@ flowchart LR
     PMIC -->|"各電源レール"| MPU["STM32MP255<br/>Dual A35 + M33<br/>GPU / NPU"]
 
     MPU <-->|"LPDDR4 16bit<br/>1ch x 16bit"| DRAM["MT53E1G16D1<br/>LPDDR4 2GB x16"]
-    MPU -->|"SDMMC2 HS400"| EMMC["eMMC"]
+    MPU -->|"SDMMC2 HS200"| EMMC["eMMC"]
     MPU <-->|"SDMMC1 UHS-I"| SD["microSD スロット"]
     MPU -->|"OCTOSPI"| NOR["QSPI/OSPI NOR<br/>ブートローダ保険"]
 
@@ -284,7 +284,7 @@ RJ45 / HDMI / USB Type-A × 2 / DC ジャック / microSD は全て**表面（F�
 |---|---|
 | ~~STM32MP255 の型番~~ | **決着済み: STM32MP255DAJ3**（TFBGA361 0.8mm、1.5GHz/900MHz、TJ -40〜+125℃） |
 | ~~LPDDR4 の型番~~ | **決着済み: Micron MT53E1G16D1**（16Gb=2GB、x16、200-ball）。**発注可能な完全型番（速度グレード・温度グレード）の確定は残る** |
-| ~~eMMC~~ | **決着済み: Micron MTFC16GAPALBH-IT**（16GB、HS400、VCC 3.3V / VCCQ 1.8V、-40〜+85℃）。**153-ball は JEDEC 標準footprint なので、容量変更は基板改版なしで可能** |
+| ~~eMMC~~ | **決着済み: Micron MTFC16GAPALBH-IT**（16GB、**HS200**、VCC 3.3V / VCCQ 1.8V、-40〜+85℃）。**153-ball は JEDEC 標準footprint なので、容量変更は基板改版なしで可能** |
 | ~~QSPI/OSPI NOR~~ | **決着済み: Winbond W25Q128JVSIQ**（16MB / 3.3V / 133MHz Quad / SOIC-8 / -40〜+85℃）。ブート ROM の QREAD 133MHz と整合 |
 | microSD ソケット | 型番未定（プッシュプッシュ + CD、機構要求次第）。ESD は **TPD6E05U06** |
 | ~~LT8912B~~ | **決着済み**（1.8V 単一、1080p60 で 160mA）。DDC/HPD は **TPD12S016** で解決 |
@@ -297,7 +297,7 @@ RJ45 / HDMI / USB Type-A × 2 / DC ジャック / microSD は全て**表面（F�
 |---|---|
 | ~~5V 入力の総電流~~ | **決着済み: 5V / 4A（20W）。** 総計 約 2.9A。拡張ヘッダに 5V 500mA / 3V3 250mA の枠を確保した結果（`power-budget.md` 6.1） |
 | eMMC の VCC | LDO2 を 2.9V（AN5489 Fig.24）にするか 3.3V にするか。eMMC 型番次第 |
-| VDDIO2（eMMC IO） | HS400 を使うなら 1.8V 固定。HS200 なら 3.3V も可 |
+| VDDIO2（eMMC IO） | **決着済み: 1.8V 固定。** MP25 は HS400 非対応で HS200 が上限、HS200 は 1.8V 信号 |
 | VDDIO3/4（OCTOSPI IO） | NOR の品種に合わせて 1.8V か 3.3V |
 | バックアップ電池 | VBAT に電池を付けるか、VDD に落とすか（付けないなら VDD 接続を推奨、AN5489） |
 

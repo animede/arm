@@ -49,7 +49,7 @@ DC 5V ─┬─ 入力保護（逆接続・過電流・ESD・サージ）── 
 | LDO2 | 0.9–4V BP / **400mA** | `VCC_EMMC` | **3.3V** | eMMC の VCC（MTFC16GAPALBH-IT は 2.7–3.6V。3.3V にすると LDO 損失も 2.9V より小さい） |
 | LDO3 | 0.9–4V BP / **120mA** | `VDD1_DDR` | **1.8V** | LPDDR4 の VDD1 |
 | LDO4 | 3.3V / **50mA** | `VDD3V3_USB` | 3.3V | VDD33USB, VDD33UCPD |
-| LDO5 | 0.9–4V BP / **400mA** | `VDDIO_EMMC` | **1.8V** | MPU の VDDIO2 + eMMC の VCCQ。**HS400 は VCCQ 1.8V 固定** |
+| LDO5 | 0.9–4V BP / **400mA** | `VDDIO_EMMC` | **1.8V** | MPU の VDDIO2 + eMMC の VCCQ。**HS200 は 1.8V 信号なので VCCQ 1.8V** |
 | LDO6 | 0.9–4V BP / **400mA** | `LT8912B_1V8` | 1.8V | LT8912B（1.8V 単一電源）。**1080p60 で 160mA、使用率 40%** |
 | LDO7 | 0.9–4V BP / **400mA** | `VCC_SDCARD` | 3.3V | microSD カードの VDD |
 | LDO8 | 0.9–4V BP / **150mA** | `VDDIO_SDCARD` | 3.3V ⇄ 1.8V 動的 | VDDIO1（SDMMC1 の I/O） |
@@ -82,7 +82,7 @@ MPU の `VDD` は 1.8V か 3.3V の二択（AN5489 4.x）。**本設計は 3.3V�
 |---|---|---|---|
 | `VDD` | `VDD` | **3.3V** | 汎用 I/O 全般。**UART × 2 / I2C × 2 / GPIO × 8 のヘッダはここ**。RGMII もここ |
 | `VDDIO1` | `VDDIO_SDCARD` | 3.3V ⇄ 1.8V 動的 | SDMMC1（microSD、**PE2/PE3/PE4 ほか**）。UHS-I で 1.8V に切り替える |
-| `VDDIO2` | `VDDIO_EMMC` | **1.8V**（LDO5） | SDMMC2（eMMC、**PE6〜PE15 / PD15**）。**HS400 なので 1.8V 固定** |
+| `VDDIO2` | `VDDIO_EMMC` | **1.8V**（LDO5） | SDMMC2（eMMC、**PE6〜PE15**）。**HS200 は 1.8V 信号なので 1.8V 固定** |
 | `VDDIO3` | `+3V3` | **3.3V**（BUCK7 から直結） | OCTOSPIM_P1（NOR Flash、**PD0〜PD11**）。3.3V 品の NOR を使う |
 | `VDDIO4` | — | — | OCTOSPIM_P2（**PB0〜PB11**）。**未使用 → シャットダウン** |
 
@@ -112,7 +112,7 @@ MPU の `VDD` は 1.8V か 3.3V の二択（AN5489 4.x）。**本設計は 3.3V�
 | RTL8211F 水晶 | — | 25MHz。RCC から 25MHz を出せるなら水晶を省ける（AN5489 Fig.40） |
 | LT8912B | `LT8912B_1V8`（LDO6） | **1.8V 単一電源**（Product Brief R1.3）。**1080p60 で 160mA**（Toradex DSI-HDMI アダプタ実測値）。QFN64 のサーマルパッドを GND へ |
 | **TPD12S016**（HDMI コンパニオン） | VCCA = `+3V3`（1.1–3.6V 対応）<br/>VCC5V = 入力 5V（4.5–5.5V） | **DDC/HPD/CEC のレベル変換 + TMDS の ESD 保護 + HDMI 5V の 55mA 電流制限**を 1 個で賄う |
-| eMMC（MTFC16GAPALBH-IT） | VCC = `VCC_EMMC`（LDO2, 3.3V）<br/>VCCQ = `VDDIO_EMMC`（LDO5, 1.8V） | HS400 read で ICC 120mA / ICCQ 140mA |
+| eMMC（MTFC16GAPALBH-IT） | VCC = `VCC_EMMC`（LDO2, 3.3V）<br/>VCCQ = `VDDIO_EMMC`（LDO5, 1.8V） | **HS200** read で ICC 80mA / ICCQ 110mA |
 | QSPI NOR | `+3V3`（VDDIO3 と同電位） | 3.3V 品を選ぶ |
 | eMMC | `VCC_EMMC`（LDO2）+ `VDDIO_EMMC`（VCCQ） | VCC と VCCQ は別レール |
 | microSD | `VCC_SDCARD`（LDO7）+ `VDDIO_SDCARD`（LDO8） | カード挿抜があるので **VCC 側はソフトで落とせること** |

@@ -117,7 +117,7 @@ STPMIC25B を使っているが、そのまま流用すると**起動時の VDD 
 | `NRST` | **N1** | `RST_N` | **0Ω を挟む**（RMA 手順で外す、AN5727） |
 | `PWR_ON` | **P3** | `PWRCTRL1` | ボール確定 |
 | `PWR_CPU_ON` | **N2** | `PWRCTRL2` | ボール確定 |
-| **`PWR_WKUP6`** | **U3**（PG3） | — | **ウェイクアップ入力。下記参照** |
+| **`PWR_WKUP6`** | **U3**（PG3） | — | **ウェイクアップ入力**。SW2（釦）で GND へ、10k で VDD へ、100pF でデバウンス |
 | `PDR_ON` | **P1** | — | AN5489 Fig.24 の処理に従う |
 
 > **`PWR_LP` は TFBGA361 にボールが無い**（Table 9 の VDD 一覧には載っているが、
@@ -173,8 +173,8 @@ STPMIC25B を使っているが、そのまま流用すると**起動時の VDD 
 | `ANA0` / `ANA1` | **V14 / W14** | 低ノイズ ADC 専用入力。未使用なら処理を確認 |
 | `UCPD1_CC1` / `CC2` | **P16 / U15** | **USB-C は使わないので未使用。** ただし `VDD33UCPD` は TFBGA361 にボールが無い |
 | `DDR_ZQ` | **G16** | 240Ω 1% を VSS へ（§3） |
-| `DSI_REXT` | **C7** | LT8912B 側ではなく MPU の DSI 用外付け抵抗。値は要確定 |
-| `CSI_REXT` | **C3** | CSI 未使用時の処理を確認 |
+| **`DSI_REXT`** | **C7** | **200Ω 1% を VSS へ**（AN5489 Rev 6）。**確定** |
+| `CSI_REXT` | **C3** | **CSI 未使用なので NC。** AN5489 の 200Ω は CSI を使う場合の指定 |
 
 ### ブートモード — **確定**（AN5489 Rev 6 Table 11 / Figure 8）
 
@@ -468,9 +468,9 @@ MPU ──DSI 4 lane──> LT8912B ──TMDS 3pair+CLK──> TPD12S016 ──
 
 | 項目 | 内容 |
 |---|---|
-| インターフェース | SDMMC2（`PE6`〜`PE15`）、**8bit HS400** |
+| インターフェース | SDMMC2（`PE6`〜`PE15`）、**8bit HS200**。**MP25 は HS400 非対応**（DS ピンが無い） |
 | `VCC` | **3.3V**（LDO2） |
-| `VCCQ` | **1.8V**（LDO5 = `VDDIO_EMMC` = VDDIO2）。**HS400 は 1.8V 固定** |
+| `VCCQ` | **1.8V**（LDO5 = `VDDIO_EMMC` = VDDIO2）。**HS200 は 1.8V 信号なので 1.8V** |
 | `RST_n` | MPU GPIO（未割当） |
 | 注意 | **`VCC` / `VCCQ` / `VSS` / `VSSQ` のボールはすべて基板側で接続すること**（データシート注記） |
 
@@ -559,3 +559,34 @@ MPU ──DSI 4 lane──> LT8912B ──TMDS 3pair+CLK──> TPD12S016 ──
 | 11 | LT8912B の 1.8V デカップリング（NDA） | 5.1 |
 | 12 | **制御 GPIO 8〜10 本の割当**（`pin-assignment.md` 11 章） | 全体 |
 | 13 | コネクタ各種の型番 | 全体 |
+
+
+---
+
+## 10. MP25 は eMMC の HS400 に対応しない — **設計への影響**
+
+**出典: DS14285 Rev 5、SDMMC の記述**
+
+> Card support for three different databus modes: 1-bit (default), 4-bit and 8-bit
+> (**HS200 speed limited by maximum allowed I/O speed, HS400 is not supported**)
+
+当初 HS400 前提で書いていたが誤りだった。**SDMMC2 に DS（Data Strobe）ピンが存在しない**
+ことでも裏付けられる（`SDMMC2_CKIN` はレベルシフタ帰還用であって DS ではない）。
+
+| 項目 | 訂正前 | **訂正後** |
+|---|---|---|
+| eMMC 動作モード | HS400 | **HS200（8bit）** |
+| eMMC `DS` ボール（H5） | MPU へ配線 | **NC**（相手が無い） |
+| VCCQ = `VDDIO_EMMC` | 1.8V（HS400 要求） | **1.8V のまま**（HS200 も 1.8V 信号） |
+| ICC / ICCQ | 120 / 140 mA | **80 / 110 mA**（Rev. C Table 5） |
+
+**VDDIO2 = 1.8V という結論は変わらない**（HS200 も 1.8V 信号のため）。
+消費電力は 186mW 減り、総電流の結論（5V/4A で十分）も変わらない。
+
+## 11. RTL8211F の `RSET` — **AN5489 の 3.01kΩ は流用できない**
+
+AN5489 の Ethernet PHY 参照回路に `REXT 10 3k01 1%` の記載があるが、
+**同図のピン番号（5=GND, 7=RESET_N, 10=REXT, 12/13=MDI_0, 22=INT_N, 24=MDIO）は
+RTL8211F-CG と一致しない。別デバイスの図である。**
+
+→ **`RSET` は未確定のまま。** Realtek のデータシートから取る必要がある。

@@ -113,7 +113,7 @@ def main():
                     ("Datasheet", "Micron e.MMC (Industrial) Rev. C",
                      -ytop - 2 * GRID),
                     ("Description",
-                     "eMMC 5.1 16GB HS400, VCC 3.3V / VCCQ 1.8V, 153-ball",
+                     "eMMC 5.1 16GB HS200, VCC 3.3V / VCCQ 1.8V, 153-ball",
                      -ytop - 3 * GRID)):
         hide = "" if k in ("Reference", "Value") else "\n\t\t\t(hide yes)"
         o.append(f'\t\t(property "{k}" "{v}"\n\t\t\t(at 0 {y} 0){hide}\n'

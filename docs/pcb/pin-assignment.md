@@ -286,7 +286,7 @@ Table 6（ブート ROM ピン）からの推測は不要。以下は Table 9 �
 |---|---|---|
 | **VDD（3.3V）** | `PA0`〜`PA15`、`PB12`〜`PB15`、`PC0`〜`PC2`、`PC6`〜`PC12`、`PD12`〜`PD15`、`PF0`〜`PF5`、`PF8`〜`PF15`、`PG0`、`PG2`、`PG4`〜`PG15`、`PH2`〜`PH13`、`PI0`〜`PI7`、`PI9`〜`PI15`、`PJ*`、`PK*`、**`PZ7`/`PZ8`/`PZ9`**、`NRSTC1MS`、`PWR_*`、**SWD/JTAG ピン**、`NRST` | 汎用 I/O、**拡張ヘッダ** |
 | **VDDIO1** | `PE0`〜`PE5` | microSD（SDMMC1）。3.3V ⇄ 1.8V 動的切替 |
-| **VDDIO2** | `PE6`〜`PE15` | eMMC（SDMMC2）。HS400 で 1.8V 固定 |
+| **VDDIO2** | `PE6`〜`PE15` | eMMC（SDMMC2）。HS200 なので 1.8V 固定 |
 | **VDDIO3** | `PD0`〜`PD11` | QSPI NOR（OCTOSPIM_P1） |
 | **VDDIO4** | `PB0`〜`PB11` | OCTOSPIM_P2。**未使用 → シャットダウン** |
 | **VDDA18AON** | `OSC_IN`、`OSC_OUT`、`PDR_ON` | 常時オン |

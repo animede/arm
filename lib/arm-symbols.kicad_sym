@@ -14244,7 +14244,7 @@
 				)
 			)
 		)
-		(property "Description" "eMMC 5.1 16GB HS400, VCC 3.3V / VCCQ 1.8V, 153-ball"
+		(property "Description" "eMMC 5.1 16GB HS200, VCC 3.3V / VCCQ 1.8V, 153-ball"
 			(at 0 -90.17 0)
 			(hide yes)
 			(effects

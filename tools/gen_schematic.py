@@ -316,7 +316,7 @@ def sheet02():
 
     pmic = {11: "+5V_IN", 29: "VDD",
             10: "GND", 9: "GND", 57: "GND",
-            33: "PMIC_SCL", 34: "PMIC_SDA",
+            33: "I2C7_SCL", 34: "I2C7_SDA",
             31: "PMIC_RSTN", 32: "PMIC_INTN",
             56: "PWR_ON", 55: "PWR_CPU_ON", 54: "NRSTC1MS",
             8: "INTLDO",
@@ -363,7 +363,7 @@ def sheet02():
             C("1uF/25V", C0402, inet, "GND", 20, y)
         C("4.7uF/6.3V", C0402, onet, "GND", 60, y)
     # I2C7 プルアップ (AN5489 Fig.24) と INTn プルアップ
-    for k, (ref, net) in enumerate([("R11", "PMIC_SCL"), ("R12", "PMIC_SDA")]):
+    for k, (ref, net) in enumerate([("R11", "I2C7_SCL"), ("R12", "I2C7_SDA")]):
         P.append((ref, "Device:R", "1.5k", "Resistor_SMD:R_0402_1005Metric",
                   200, 420 + k * 20, {"1": net, "2": "VDD"}))
     P.append(("R13", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
@@ -379,6 +379,20 @@ def sheet02():
     for k, net in enumerate([b[1] for b in BUCKS]):
         P.append((f"#FLG{k+10}", "power:PWR_FLAG", "PWR_FLAG", "",
                   260 + (k % 5) * 25, 200 + (k // 5) * 25, {"1": net}))
+    # --- MPU の REXT (AN5489: 200Ω 1% を VSS へ) ---
+    P.append(("R20", "Device:R", "200/1%", "Resistor_SMD:R_0402_1005Metric",
+              700, 60, {"1": "DSI_REXT", "2": "GND"}))
+    # CSI_REXT は付けない。CSI は未使用で MPU 側を NC にしているため
+    # (AN5489 の 200Ω は CSI を使う場合の指定)。COMBOPHY_REXT も同様に不要
+    # (SuperSpeed を使わないため)。
+    # --- ウェイクアップ釦 (PWR_WKUP6 = PG3)。押すと GND に落ちる ---
+    P.append(("SW2", "Switch:SW_Push", "ウェイクアップ",
+              "Button_Switch_SMD:SW_SPST_TL3342", 700, 140,
+              {"1": "PWR_WKUP6", "2": "GND"}))
+    P.append(("R22", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
+              700, 180, {"1": "PWR_WKUP6", "2": "VDD"}))
+    P.append(("C20", "Device:C", "100pF/16V", "Capacitor_SMD:C_0402_1005Metric",
+              700, 210, {"1": "PWR_WKUP6", "2": "GND"}))
     return P
 
 
@@ -615,7 +629,7 @@ PORT_NETS = {
     # --- microSD (SDMMC1) ---
     "PE0": "SD_D2", "PE1": "SD_D3", "PE2": "SD_CMD",
     "PE3": "SD_CK", "PE4": "SD_D0", "PE5": "SD_D1",
-    # --- eMMC (SDMMC2, 8bit HS400) ---
+    # --- eMMC (SDMMC2, 8bit HS200。MP25 は HS400 非対応) ---
     "PE13": "EMMC_D0", "PE11": "EMMC_D1", "PE8": "EMMC_D2", "PE12": "EMMC_D3",
     "PE10": "EMMC_D4", "PE9": "EMMC_D5", "PE6": "EMMC_D6", "PE7": "EMMC_D7",
     "PE15": "EMMC_CMD", "PE14": "EMMC_CK",
@@ -653,6 +667,7 @@ def sheet06():
            9: "GND", 10: "USART6_RX", 11: "GPIO2", 12: "GPIO3",
            13: "GPIO4", 14: "GND", 15: "GPIO5", 16: "GPIO6",
            17: "+3V3", 18: "GPIO7", 20: "GND", 22: "GPIO8",
+           27: "I2C6_SDA", 28: "I2C6_SCL",
            25: "GND", 30: "GND", 34: "GND", 39: "GND"}
     # Pi の SPI0 (19/21/23/24/26) と ID EEPROM (27/28) は意図的に NC。
     # 素の GPIO を割り当てると SPI を期待する HAT が誤動作するため。
@@ -884,12 +899,14 @@ def sheet11():
     C0402 = "Capacitor_SMD:C_0402_1005Metric"
     R0402 = "Resistor_SMD:R_0402_1005Metric"
     P = []
-    # --- eMMC (SDMMC2, 8bit HS400) ---
+    # --- eMMC (SDMMC2, 8bit HS200。MP25 は HS400 非対応) ---
     sig = {"A3": "EMMC_D0", "A4": "EMMC_D1", "A5": "EMMC_D2",
            "B2": "EMMC_D3", "B3": "EMMC_D4", "B4": "EMMC_D5",
            "B5": "EMMC_D6", "B6": "EMMC_D7",
            "M5": "EMMC_CMD", "M6": "EMMC_CK",
-           "H5": "EMMC_DS", "K5": "EMMC_RSTN"}
+           "K5": "EMMC_RSTN",
+           # DS は MP25 の SDMMC2 に相手が無い (HS400 非対応) ので未接続
+           "H5": None}
     # VCC=3.3V / VCCQ=1.8V。注記 2 より VCC/VCCQ/VSS/VSSQ は全ボール接続する
     pwr = {}
     for b, n in [("E6", "VCC_EMMC"), ("F5", "VCC_EMMC"), ("J10", "VCC_EMMC"),

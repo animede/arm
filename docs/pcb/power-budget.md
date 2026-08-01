@@ -147,7 +147,7 @@ IVDDCORE(DDRPHY) write が typ 165mA / max 285mA。
 | **LPDDR4 デバイス側 VDDQ** | VDD2_DDR 1.1V | Read **79.6 mA** / Write 0.75 mA | **確定**（下記） |
 | **LPDDR4 デバイス側 VDD1** | VDD1_DDR 1.8V | 最大 **34.0 mA**（リフレッシュ時） | **確定**（下記） |
 | **LT8912B** | `LT8912B_1V8`（LDO6） | **~160 mA @ 1080p60**<br/>~120 mA @ 720p60<br/>~90 mA @ 480p60 | **確定**（下記） |
-| **eMMC（MTFC16GAPALBH-IT）** | VCC 3.3V（LDO2）<br/>VCCQ 1.8V（LDO5） | HS400 **Read: ICC 120mA / ICCQ 140mA**<br/>Write: 60 / 90 mA | **確定**。Micron e.MMC (Industrial) Rev. C, Table 4 |
+| **eMMC（MTFC16GAPALBH-IT）** | VCC 3.3V（LDO2）<br/>VCCQ 1.8V（LDO5） | **HS200 Read: ICC 80mA / ICCQ 110mA**<br/>Write: 50 / 80 mA | **確定**。Micron e.MMC (Industrial) Rev. C, Table 5。**MP25 は HS400 非対応なので Table 4 (HS400) ではなく Table 5 を使う** |
 | QSPI NOR（W25Q128JVSIQ） | `+3V3` | — | **未確定**（数十 mA 級）。BUCK7 は 2.5A で余裕が大きく、律速にならない |
 | microSD | VCC = `VCC_SDCARD`（LDO7, 400mA）<br/>IO = `VDDIO_SDCARD`（LDO8, 150mA） | — | **未確定**（挿すカード次第）。**供給源の制限値で銅箔設計しているので配線は問題ない** |
 | TPD12S016（HDMI コンパニオン） | VCCA 3.3V / VCC5V 5V | — | レベルシフタなので小さい。5V_OUT 55mA は `HDMI_5V` として計上済み |
@@ -235,13 +235,13 @@ Write では逆になる。**物理的に辻褄が合っており、数値の妥
 | VDDA1V8 | 1.8V | **AN5730 実測 68mA に余裕を見た値**（データシートの 9.4mA は 7 倍過小） | **150 mA** | 270 mW | BUCK5 0.5A | **30%** |
 | VDD2_DDR | 1.1V | MPU 325 + メモリ VDD2 224 + VDDQ 0.75（Write） | **550 mA** | 605 mW | BUCK6 1.5A | **37%** |
 | VDD1_DDR | 1.8V | LPDDR4 の VDD1（リフレッシュ時） | **34 mA** | 61 mW | LDO3 120mA | **28%** |
-| VCC_EMMC | 3.3V | eMMC の ICC（HS400 read） | **120 mA** | 396 mW | LDO2 400mA | **30%** |
-| VDDIO_EMMC | 1.8V | eMMC の ICCQ（HS400 read） | **140 mA** | 252 mW | LDO5 400mA | **35%** |
+| VCC_EMMC | 3.3V | eMMC の ICC（**HS200** read） | **80 mA** | 264 mW | LDO2 400mA | **20%** |
+| VDDIO_EMMC | 1.8V | eMMC の ICCQ（**HS200** read） | **110 mA** | 198 mW | LDO5 400mA | **28%** |
 | +3V3 | 3.3V | RTL8211F コア 101 | **101 mA** | 333 mW | BUCK7 2.5A | 4% |
 | VDDA1V8_AON | 1.8V | IDDA18AON 5.4 | **5.4 mA** | 10 mW | LDO1 **20mA** | **27%** |
 | **LT8912B_1V8** | 1.8V | LT8912B（1080p60） | **160 mA** | 288 mW | LDO6 400mA | **40%** |
 
-**PMIC 出力の確定分合計 ≈ 3.45 W**
+**PMIC 出力の確定分合計 ≈ 3.26 W**
 
 ### レギュレータの余裕についての所見
 
@@ -259,15 +259,15 @@ Write では逆になる。**物理的に辻褄が合っており、数値の妥
 
 ```
 確定分:
-  PMIC 出力合計                        3.45 W
-  PMIC 変換損失（効率 85% と仮定 ※）   0.61 W
+  PMIC 出力合計                        3.26 W
+  PMIC 変換損失（効率 85% と仮定 ※）   0.58 W
   ─────────────────────────────────────────
-  PMIC 入力                            4.05 W  → 5V で 0.81 A
+  PMIC 入力                            3.84 W  → 5V で 0.77 A
 
   USB VBUS (500mA x 2)                 5.00 W  → 5V で 1.00 A   ← 最大項
   HDMI +5V (55mA)                      0.28 W  → 5V で 0.06 A
   ─────────────────────────────────────────
-  確定分 合計                          9.33 W  → 5V で 1.87 A
+  確定分 合計                          9.12 W  → 5V で 1.82 A
 ```
 
 ※ 効率 85% は仮定値。STPMIC25 データシートの効率曲線で確認すること。
@@ -311,7 +311,7 @@ MPU 一式（PMIC 入力換算 2.1W）の 2.4 倍を USB が食っている。
 | ヘッダ 3V3（ピン 1, 17） | **250 mA**（BUCK7 から。効率 85% として入力換算 0.19A） |
 
 ```
-  確定分（GPU/LT8912B/LPDDR4/eMMC 込み）      1.87 A
+  確定分（GPU/LT8912B/LPDDR4/eMMC 込み）      1.82 A
   未確定分（microSD / NOR のみ）              0.2 A
   ヘッダ 5V                                   0.50 A
   ヘッダ 3V3（入力換算）                      0.19 A
@@ -420,7 +420,7 @@ PD で 9V 以上を受けて基板上で 5V に降圧する構成に変える（
 - **拡張ヘッダの給電枠**: 5V 500mA / 3V3 250mA。アダプタは **5V/4A**（6.1）
 - **LT8912B**: 1080p60 で 160mA @ 1.8V。LDO6（400mA）で 40%
 - **LPDDR4 (MT53E1G16D1)**: Write 時 BUCK6 が 550mA（**37%**）、VDD1 が LDO3 で 34mA（**28%**）
-- **eMMC (MTFC16GAPALBH-IT)**: HS400 read で LDO2 が 120mA（**30%**）、LDO5 が 140mA（**35%**）
+- **eMMC (MTFC16GAPALBH-IT)**: **HS200** read で LDO2 が 80mA（**20%**）、LDO5 が 110mA（**28%**）。**MP25 は HS400 非対応**
 - **HDMI 周辺**: TPD12S016 が DDC/HPD のレベル変換・5V の 55mA 電流制限・TMDS の ESD を一括で担当
 - **GPU 実負荷**: AN5730 の AI 物体検出実測で 144mA。既存の 160mA 枠に収まる（1.1 節）
 - **VDD / VDDA1V8 の過小評価**: AN5730 実測との突合で発見し、50mA / 150mA に補正済み
