@@ -1,0 +1,46 @@
+(version 1)
+
+# ハウスルール由来のカスタム設計ルール。
+# 出典: docs/pcb/layout-rules.md の各項の [担保]
+#
+# ここに書けるのは「形状で判定できる」ものだけ。
+# 「A の近くに B が存在すること」(デカップリングのビア距離など) は
+# DRC の制約モデルに乗らないため、別途チェックスクリプトで見る。
+
+# --- ハウスルール 5: 面実装パッドにビアを打たない -----------------------
+# 例外は放熱パッドのみ。THERMAL_VIA_OK という名前のルールエリアで
+# 明示的に囲んだ範囲だけ免除する (layout-rules.md 衝突 1)。
+(rule "no_via_in_smd_pad"
+	(constraint physical_hole_clearance (min 0.05mm))
+	(condition "A.Type == 'Via' && B.Type == 'Pad' && B.Pad_Type == 'SMD' && !A.insideArea('THERMAL_VIA_OK')")
+	(severity error))
+
+# --- ハウスルール 15: 基板端の GND ステッチング -------------------------
+# 「約 10mm 間隔で並べる」は DRC では書けない。
+# check_house_rules.py --check edge-stitching に委ねる。
+
+# --- 差動ペアのインピーダンス制御 ---------------------------------------
+# !! 未確定 !!
+# docs/pcb/stackup.md の指示どおり、業者提示のスタックアップで
+# 線幅と間隔を計算し、Board Setup > Physical Stackup を埋めてから
+# 下記のルールを有効にすること。埋めずに値を決めてはいけない。
+#
+# 対象と目標インピーダンス:
+#   LPDDR4  55 ohm シングルエンド / 100 ohm 差動 (AN5489 Fig.26)
+#   USB2 HS 90 ohm 差動
+#   HDMI TMDS 100 ohm 差動
+#   MIPI DSI 100 ohm 差動
+#
+# (rule "ddr_diff"
+# 	(constraint diff_pair_gap (min X) (opt X) (max X))
+# 	(constraint track_width  (min Y) (opt Y) (max Y))
+# 	(condition "A.NetClass == 'DDR_DQ_BYTE0' || A.NetClass == 'DDR_DQ_BYTE1'"))
+
+# --- 等長 / スキュー -----------------------------------------------------
+# !! 未確定 !!
+# LPDDR4 と RGMII の等長・スキュー上限は、選定部品のタイミングバジェットから
+# 決める。数値が出るまでルールを書かない (推測値を入れると誤った安心につながる)。
+#
+# (rule "ddr_byte0_skew"
+# 	(constraint skew (max Xmm))
+# 	(condition "A.NetClass == 'DDR_DQ_BYTE0'"))
