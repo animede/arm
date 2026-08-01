@@ -86,7 +86,7 @@ def build():
 
     # 信号系。インピーダンス制御が要るものは既定値のままにし、DRU にも注記する
     for cname, pats in [
-        ("DDR_CA",        ["DDR_CA*", "DDR_CLK*", "DDR_CS*", "DDR_CKE*"]),
+        ("DDR_CA",        ["DDR_CA*", "DDR_CK_*", "DDR_CS*", "DDR_CKE*"]),
         ("DDR_DQ_BYTE0",  ["DDR_DQ[0-7]", "DDR_DQS0*", "DDR_DMI0"]),
         ("DDR_DQ_BYTE1",  ["DDR_DQ[8-9]", "DDR_DQ1[0-5]", "DDR_DQS1*", "DDR_DMI1"]),
         ("RGMII",         ["ETH1_RGMII_*", "ETH1_MDC", "ETH1_MDIO"]),
@@ -336,7 +336,13 @@ def lib_tables():
 def main():
     pro, report = build()
     PRO.write_text(json.dumps(pro, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    SCH.write_text(sexp_sch(), encoding="utf-8")
+    # ルート回路図は gen_schematic.py がシート参照つきで書く。
+    # 既にシートがあるなら潰さない (空のルートで上書きすると回路が全部消える)。
+    if SCH.exists() and "(sheet\n" in SCH.read_text(encoding="utf-8"):
+        print("  arm.kicad_sch はシート参照を持つので上書きしない "
+              "(更新は tools/gen_schematic.py)")
+    else:
+        SCH.write_text(sexp_sch(), encoding="utf-8")
     PCB.write_text(sexp_pcb(), encoding="utf-8")
     DRU.write_text(DRU_TEXT, encoding="utf-8")
     for name, text in lib_tables().items():

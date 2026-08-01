@@ -2,7 +2,7 @@
 	(version 20250901)
 	(generator "arm/tools/gen_schematic.py")
 	(generator_version "10.0")
-	(uuid "bc5757fb-16cd-4716-b6fe-d48f62ec9764")
+	(uuid "e635b0b4-c098-4291-ae18-42f8e5ea08b3")
 	(paper "A3")
 	(title_block
 		(title "STM32MP255 SBC")
@@ -21,7 +21,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "c9ea0c3f-d39a-4066-8849-5a87cc289c34")
+		(uuid "6c401a5c-3bb7-4d50-89c2-0cc665f92455")
 		(property "Sheetname" "1. DC 入力と 5V 配電 / USB 電源スイッチ"
 			(at 25.4 24.7 0)
 			(effects
@@ -42,7 +42,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
+				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
 					(page "2")
 				)
 			)
@@ -59,7 +59,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "c90bf604-5e88-4922-b923-95300ef0ae18")
+		(uuid "9c02aa73-356c-495e-a37e-6b24d7f2b741")
 		(property "Sheetname" "2. PMIC STPMIC25D"
 			(at 25.4 54.699999999999996 0)
 			(effects
@@ -80,7 +80,7 @@
 		)
 		(instances
 			(project "arm"
-				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
+				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
 					(page "3")
 				)
 			)
@@ -97,7 +97,7 @@
 		(fill
 			(color 0 0 0 0.0000)
 		)
-		(uuid "1ea5802a-6c6e-443b-a5f2-8909c21e0ead")
+		(uuid "740c15ae-8916-4da1-ad62-93987f010773")
 		(property "Sheetname" "3. STM32MP255 電源ピン"
 			(at 25.4 84.7 0)
 			(effects
@@ -118,8 +118,46 @@
 		)
 		(instances
 			(project "arm"
-				(path "/bc5757fb-16cd-4716-b6fe-d48f62ec9764"
+				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
 					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 25.4 115.4)
+		(size 100 20)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0.0000)
+		)
+		(uuid "8a5d5a5d-629d-4359-8b4a-150626828692")
+		(property "Sheetname" "4. LPDDR4 MT53E1G16D1 (16bit)"
+			(at 25.4 114.7 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Sheetfile" "sheets/04-ddr.kicad_sch"
+			(at 25.4 136.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "arm"
+				(path "/e635b0b4-c098-4291-ae18-42f8e5ea08b3"
+					(page "5")
 				)
 			)
 		)

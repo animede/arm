@@ -470,12 +470,95 @@ def sheet03():
     return P
 
 
+def sheet04():
+    """LPDDR4 16bit (AN5489 Rev 6 Table 18 / schematic-design.md 3章)
+
+    本設計は x16 単一チャネルなので **チャネル A のみ**を使う。
+    Table 18 はチャネル A/B 両方 (32bit) の対応表なので、A 側だけを取る。
+    """
+    import csv
+    balls = {r["pin"]: r["ball"] for r in csv.DictReader(
+        l for l in (REPO / "tools/data/mp255-tfbga361-balls.csv")
+        .open(encoding="utf-8") if not l.startswith("#"))}
+
+    # MPU 側 DDR ピン -> ネット (Table 18 のチャネル A)
+    mpu = {balls["DDR_RESETN"]: "DDR_RESETN",
+           balls["DDR_ZQ"]: "DDR_ZQ_MPU",
+           balls["DDR_VREF"]: None,          # 未接続のままにすること (AN5489)
+           balls["DDR_A0"]: "DDR_CKE",
+           balls["DDR_A4"]: "DDR_CK_T", balls["DDR_A5"]: "DDR_CK_C",
+           balls["DDR_A6"]: "DDR_CS"}
+    for i, a in enumerate([2, 3, 8, 9, 10, 11]):      # CA0..CA5
+        mpu[balls[f"DDR_A{a}"]] = f"DDR_CA{i}"
+    for i in range(16):
+        mpu[balls[f"DDR_DQ{i}"]] = f"DDR_DQ{i}"
+    for i in range(2):
+        mpu[balls[f"DDR_DQM{i}"]] = f"DDR_DMI{i}"
+        mpu[balls[f"DDR_DQS{i}P"]] = f"DDR_DQS{i}_T"
+        mpu[balls[f"DDR_DQS{i}N"]] = f"DDR_DQS{i}_C"
+    # 16bit では使わない DDR ピンは開放 (Table 18 注記 2)
+    for pin, ball in balls.items():
+        if pin.startswith("DDR_") and ball not in mpu:
+            mpu[ball] = None
+
+    P = [("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
+          "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
+          60, 120, mpu, 3)]
+
+    # LPDDR4 側
+    from importlib import import_module
+    lp = import_module("gen_lpddr4")
+    sig2balls = {}
+    for r in lp.ROWS:
+        for c, s in zip(lp.COLS, lp.BALLMAP[r].split()):
+            sig2balls.setdefault(s, []).append(f"{r}{c}")
+
+    NET = {"RESET_n": "DDR_RESETN", "ZQ": "DDR_ZQ_MEM",
+           "ODT_CA": "VDD2_DDR",
+           "CK_t": "DDR_CK_T", "CK_c": "DDR_CK_C",
+           "CS": "DDR_CS", "CKE": "DDR_CKE",
+           "VDD1": "VDD1_DDR", "VDD2": "VDD2_DDR", "VDDQ": "VDD2_DDR",
+           "VSS": "GND"}
+    for i in range(6):
+        NET[f"CA{i}"] = f"DDR_CA{i}"
+    for i in range(16):
+        NET[f"DQ{i}"] = f"DDR_DQ{i}"
+    for i in range(2):
+        NET[f"DMI{i}"] = f"DDR_DMI{i}"
+        NET[f"DQS{i}_t"] = f"DDR_DQS{i}_T"
+        NET[f"DQS{i}_c"] = f"DDR_DQS{i}_C"
+
+    for ui, (label, pred) in enumerate(lp.UNITS, start=1):
+        nets = {}
+        for sig, bl in sig2balls.items():
+            for i, (_, p) in enumerate(lp.UNITS):
+                if p(sig):
+                    if i + 1 == ui:
+                        for b in bl:
+                            nets[b] = NET.get(sig)   # NC/DNU は None
+                    break
+        P.append(("U4", "arm-symbols:MT53E1G16D1", "MT53E1G16D1",
+                  "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
+                  300 + (ui - 1) * 130, 120, nets, ui))
+
+    # ZQ キャリブレーション抵抗。MPU 側とメモリ側で共用しないこと (AN5489 8.7)
+    P.append(("R30", "Device:R", "240R 1%", "Resistor_SMD:R_0402_1005Metric",
+              60, 420, {"1": "DDR_ZQ_MPU", "2": "GND"}))
+    P.append(("R31", "Device:R", "240R 1%", "Resistor_SMD:R_0402_1005Metric",
+              100, 420, {"1": "DDR_ZQ_MEM", "2": "VDD2_DDR"}))
+    # RESET_n は 10k でメモリの VSS へプルダウン (Table 18)
+    P.append(("R32", "Device:R", "10k", "Resistor_SMD:R_0402_1005Metric",
+              140, 420, {"1": "DDR_RESETN", "2": "GND"}))
+    return P
+
+
 def main():
     SHEETDIR.mkdir(exist_ok=True)
     root_uuid = new_uuid()
     defs = [("01-power-input", "1. DC 入力と 5V 配電 / USB 電源スイッチ", sheet01),
             ("02-pmic", "2. PMIC STPMIC25D", sheet02),
-            ("03-mpu-power", "3. STM32MP255 電源ピン", sheet03)]
+            ("03-mpu-power", "3. STM32MP255 電源ピン", sheet03),
+            ("04-ddr", "4. LPDDR4 MT53E1G16D1 (16bit)", sheet04)]
     sheets = []
     for fname, title, fn in defs:
         su = new_uuid()

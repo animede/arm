@@ -629,7 +629,7 @@
       },
       {
         "netclass": "DDR_CA",
-        "pattern": "DDR_CLK*"
+        "pattern": "DDR_CK_*"
       },
       {
         "netclass": "DDR_CA",
