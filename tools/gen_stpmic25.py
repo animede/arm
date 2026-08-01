@@ -157,7 +157,13 @@ def build_footprint():
     half = BODY / 2
     span = (NPIN_SIDE - 1) * PITCH
     start = -span / 2
-    cx = half - PAD_L / 2 + 0.1          # パッド中心の外周からのオフセット
+    # 端子 (Table 109) は L=0.40 なので内端が half-0.40 = 2.85。
+    # ランドは外側へ 0.35 伸ばし、内端は端子の内端に合わせる。
+    #   外端 = half + 0.35 = 3.60 / 内端 = 2.85 / 長さ = 0.75
+    # こうすると隣接辺の角パッドとの隙間が 0.15mm 確保できる。
+    # **以前は cx = half - PAD_L/2 + 0.1 = 2.975 で内端が 2.60 になり、
+    #   直交する辺の角パッド (中心 ±2.60、幅 0.20) と 0.1mm 重なって短絡していた。**
+    cx = half + 0.35 - PAD_L / 2
     o = [f'(footprint "{FPNAME}"\n', '\t(version 20260206)\n',
          '\t(generator "arm/tools/gen_stpmic25.py")\n', '\t(layer "F.Cu")\n',
          f'\t(descr "ST VQFN-56 1EP, 6.5x6.5x0.9mm, 0.4mm pitch, EP {EP}x{EP}mm, '
@@ -189,14 +195,11 @@ def build_footprint():
     o.append(f'\t(pad "57" smd rect\n\t\t(at 0 0)\n\t\t(size {EP} {EP})\n'
              '\t\t(layers "F.Cu" "F.Mask" "F.Paste")\n'
              '\t\t(thermal_bridge_width 0.5)\n\t)\n')
-    step = EP / (EP_VIA_GRID + 1)
-    for iy in range(EP_VIA_GRID):
-        for ix in range(EP_VIA_GRID):
-            x = round(-EP / 2 + step * (ix + 1), 3)
-            y = round(-EP / 2 + step * (iy + 1), 3)
-            o.append(f'\t(pad "57" thru_hole circle\n\t\t(at {x} {y})\n'
-                     '\t\t(size 0.6 0.6)\n\t\t(drill 0.3)\n'
-                     '\t\t(layers "*.Cu" "*.Mask")\n\t\t(remove_unused_layers no)\n\t)\n')
+    # **放熱ビアはフットプリントに埋め込まない。**
+    # ハウスルール 5 (SMD パッドにビアを打たない) の例外は衝突 1 で
+    # 「THERMAL_VIA_OK ルールエリアで囲んだ実ビア」と決めてある。
+    # フットプリントに焼き込むと、どこを例外にしたかがレイアウト上に残らない。
+    # 配置後に tools/thermal_vias.py 相当で打ち、docs/pcb/fab.md に記録する。
 
     # シルク / コートヤード / Fab
     s = half + 0.11

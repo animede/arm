@@ -3,7 +3,7 @@
 
 **読み取り専用。** KiCad で基板を開いたままでも実行してよい。
 
-DRC で書けるルールは house-rules.kicad_dru 側にある。ここで見るのは
+DRC で書けるルールは arm.kicad_dru 側にある。ここで見るのは
 「A の近くに B が存在すること」のような、DRC の制約モデルに乗らない要求。
 
 使い方:
@@ -181,7 +181,14 @@ def chk_via_return(bd, rep, stackup):
 
 
 def chk_decap_via(bd, rep):
-    """ハウスルール 3: デカップリング C の GND パッドから 1.0mm 以内にビア。"""
+    """ハウスルール 3: デカップリング C の GND パッドから 1.0mm 以内にビア。
+
+    デカップリングのビアは配線工程で打つものなので、
+    **未配線 (ビアも配線も 0) の段階では判定しない。**
+    """
+    if not bd.vias and not bd.segs:
+        rep.info("decap-via", "未配線なので判定しない（配線時にビアを打つ）")
+        return
     targets = []
     for fp, pad in bd.pads():
         if not fp.GetReference().startswith("C"):

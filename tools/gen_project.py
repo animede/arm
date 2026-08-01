@@ -5,7 +5,7 @@
   arm.kicad_pro        ネットクラス / 設計ルール / ERC-DRC の重要度
   arm.kicad_sch        階層ルートシート (空)
   arm.kicad_pcb        6 層の空基板
-  house-rules.kicad_dru カスタム設計ルール
+  arm.kicad_dru カスタム設計ルール
   sym-lib-table / fp-lib-table  自作ライブラリの登録
 
 配線幅は docs/pcb/net-currents.csv の宣言値から IPC-2221 で機械的に算出する
@@ -28,7 +28,7 @@ NETCSV = REPO / "docs/pcb/net-currents.csv"
 PRO = REPO / "arm.kicad_pro"
 SCH = REPO / "arm.kicad_sch"
 PCB = REPO / "arm.kicad_pcb"
-DRU = REPO / "house-rules.kicad_dru"
+DRU = REPO / "arm.kicad_dru"
 
 # --- 製造条件 (業者確定後に見直す) ---
 DELTA_T = 10.0        # 温度上昇 [degC]  ハウスルール 8 の既定
@@ -302,13 +302,14 @@ def sexp_pcb():
 # 本プロジェクトが使う標準ライブラリ。
 # グローバルのライブラリテーブルに依存せず、プロジェクト単体で解決できるようにする
 # (kicad-cli をクリーンな環境で回しても通るようにするため)。
-STD_SYM = ["Device", "power", "Connector", "Connector_Generic", "Mechanical",
+STD_SYM = ["Device", "power", "Connector", "Connector_Generic", "Connector_Generic_Shielded", "Mechanical",
            "Memory_Flash", "Power_Management", "Power_Protection",
            "Interface_Ethernet", "Interface_HDMI", "Interface_USB",
            "Regulator_Switching", "Switch", "LED", "Transistor_FET", "Diode"]
 STD_FP = ["MountingHole", "Package_BGA", "Package_DFN_QFN", "Package_SON",
           "Package_SO", "Package_TO_SOT_SMD", "Capacitor_SMD", "Resistor_SMD",
           "Inductor_SMD", "Crystal", "LED_SMD", "Diode_SMD", "Fuse",
+          "Button_Switch_SMD",
           "Connector_PinHeader_2.54mm", "Connector_USB", "Connector_RJ",
           "Connector_Video", "Connector_Card", "Connector_BarrelJack",
           "TestPoint", "Fiducial"]

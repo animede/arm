@@ -53,7 +53,7 @@
 
 配線が通らない場合は 6 層を許容する。判断基準は「18. 6 層基板の許容」を参照。
 
-**[担保]** `house-rules.kicad_dru` の GND 層専有ルール +
+**[担保]** `arm.kicad_dru` の GND 層専有ルール +
 `check_house_rules.py --stackup 4 --check plane-split`
 （層構成に応じて `--stackup` を切り替えること）
 
@@ -108,7 +108,7 @@ DRC では書けない。「A の近くに B が存在すること」という�
 - ビアはパッドの外に出し、短いスタブで接続する
 - 例外は放熱パッドのみ（衝突 1）。`THERMAL_VIA_OK` ルールエリアで囲む
 
-**[担保]** `house-rules.kicad_dru` の `no_via_in_smd_pad`
+**[担保]** `arm.kicad_dru` の `no_via_in_smd_pad`
 
 **注意:** DRC 実行時にのみ検出される。対話配線中はルールが効かず、
 パッド上にビアを置けてしまう（KiCad の既知の挙動）。配線後に必ず DRC を回す。
@@ -157,7 +157,7 @@ net,current_a,note
 計算値は出発点にすぎない。長距離配線では電圧降下のほうが支配的になることがある。
 
 **[担保]** `check_house_rules.py --check trace-width` +
-`house-rules.kicad_dru` のネットクラス別 `track_width`
+`arm.kicad_dru` のネットクラス別 `track_width`
 
 ---
 
@@ -202,7 +202,7 @@ net,current_a,note
 - ミアンダのピッチは配線幅の 3 倍以上離す（自己結合を避ける）
 - ペア内間隔（`diff_pair_gap`）はスタックアップから決めた値を守る
 
-**[担保]** `house-rules.kicad_dru` の `skew` / `diff_pair_gap` 制約
+**[担保]** `arm.kicad_dru` の `skew` / `diff_pair_gap` 制約
 
 ---
 
@@ -216,7 +216,7 @@ net,current_a,note
 - DQS と DQ グループの関係、CLK とアドレス / コマンドの関係は
   メモリのデータシートに従う（規約より優先）
 
-**[担保]** `house-rules.kicad_dru` の `length` 制約（ネットクラス別）
+**[担保]** `arm.kicad_dru` の `length` 制約（ネットクラス別）
 
 ---
 

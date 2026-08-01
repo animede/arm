@@ -159,14 +159,11 @@ def build_footprint():
     o.append(f'\t(pad "65" smd rect\n\t\t(at 0 0)\n\t\t(size {EP} {EP})\n'
              '\t\t(layers "F.Cu" "F.Mask" "F.Paste")\n'
              '\t\t(thermal_bridge_width 0.5)\n\t)\n')
-    step = EP / 5
-    for iy in range(4):
-        for ix in range(4):
-            x = round(-EP / 2 + step * (ix + 1), 3)
-            y = round(-EP / 2 + step * (iy + 1), 3)
-            o.append(f'\t(pad "65" thru_hole circle\n\t\t(at {x} {y})\n'
-                     '\t\t(size 0.6 0.6)\n\t\t(drill 0.3)\n'
-                     '\t\t(layers "*.Cu" "*.Mask")\n\t\t(remove_unused_layers no)\n\t)\n')
+    # **放熱ビアはフットプリントに埋め込まない。**
+    # ハウスルール 5 (SMD パッドにビアを打たない) の例外は衝突 1 で
+    # 「THERMAL_VIA_OK ルールエリアで囲んだ実ビア」と決めてある。
+    # フットプリントに焼き込むと、どこを例外にしたかがレイアウト上に残らない。
+    # 配置後に tools/thermal_vias.py 相当で打ち、docs/pcb/fab.md に記録する。
 
     s, c = half + 0.11, half + 0.25
     o.append(f'\t(fp_poly\n\t\t(pts\n\t\t\t(xy {-s} {-s})\n\t\t\t(xy {-s-0.5} {-s})\n'

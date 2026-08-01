@@ -251,7 +251,7 @@ def sheet01():
     # USB 電源スイッチ
     y = 110
     P.append(("U1", "arm-symbols:TPS2052B", "TPS2052B",
-              "Package_SO:HVSSOP-8-1EP_3x3mm_P0.65mm_EP1.57x1.89mm_ThermalVias",
+              "Package_SO:HVSSOP-8-1EP_3x3mm_P0.65mm_EP1.57x1.89mm",
               x + 60, y,
               {"2": "+5V_IN", "1": "GND", "9": "GND",
                "3": "USB1_EN", "4": "USB2_EN",
@@ -774,7 +774,7 @@ def sheet09():
         41: "GND",
     }
     P.append(("U30", "arm-symbols:RTL8211F-CG", "RTL8211F(I)-CG",
-              "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm_ThermalVias",
+              "Package_DFN_QFN:QFN-40-1EP_6x6mm_P0.5mm_EP4.6x4.6mm",
               200, 160, phy))
 
     # RGMII の直列 22R。ハウスルール 13 の既定 33R ではなく AN5489 Fig.40 の 22R。
@@ -841,11 +841,14 @@ def sheet09():
     # RJ45 (マグネティクス内蔵)。型番未定なので汎用 8 ピンで置く
     P.append(("#FLG40", "power:PWR_FLAG", "PWR_FLAG", "", 460, 200,
               {"1": "PHY_1V0"}))
-    P.append(("J40", "Connector_Generic:Conn_01x08",
+    # **RJHSE5380-08 は 8 連結タイプ (71 パッド / 129mm 幅)。単体品は RJHSE5380。**
+    # シールドは GND へ落とす (筐体が無く人が触る)。
+    P.append(("J40", "Connector_Generic_Shielded:Conn_01x08_Shielded",
               "RJ45 マグネティクス内蔵 (型番未定)",
-              "Connector_RJ:RJ45_Amphenol_RJHSE5380-08", 500, 160,
+              "Connector_RJ:RJ45_Amphenol_RJHSE5380", 500, 160,
               {"1": "MDI0_P", "2": "MDI0_N", "3": "MDI1_P", "4": "MDI1_N",
-               "5": "MDI2_P", "6": "MDI2_N", "7": "MDI3_P", "8": "MDI3_N"}))
+               "5": "MDI2_P", "6": "MDI2_N", "7": "MDI3_P", "8": "MDI3_N",
+               "SH": "GND"}))
     return P
 
 

@@ -44,3 +44,13 @@
 # (rule "ddr_byte0_skew"
 # 	(constraint skew (max Xmm))
 # 	(condition "A.NetClass == 'DDR_DQ_BYTE0'"))
+
+# --- ハウスルール 7: データシート由来の細ピッチ land pattern ------------
+# 下記は**パッケージ寸法そのものが 0.2mm を満たせない**部品。
+#   U2  STPMIC25D VQFN-56 0.4mm  角パッド間 0.15mm (DS14278 Table 109: b=0.20 / L=0.40)
+#   U40 LT8912B   QFN-64  0.4mm  EP とパッド内端 0.15mm (LT8912 R1.7 Fig6.4)
+#   U1  TPS2052B  HVSSOP-8 0.65mm (KiCad 標準)
+#
+# **専用ルールは書かない。** ネットクラスの最小クリアランスが 0.1mm なので
+# 0.15mm は元から通る。緩和ルールを足すと、かえって実態を見えなくする。
+# **業者に最小パッド間隔 0.15mm を確認すること** (docs/pcb/fab.md)。
