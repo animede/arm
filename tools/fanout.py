@@ -38,6 +38,22 @@ BGAS = [
 SEARCH = 1.6           # ボールからビアを探す半径 [mm]
 
 
+def pad_radius(pcbnew, pd, mm):
+    """パッドを円で近似したときの半径 [mm]。
+
+    **矩形は対角の半分**（角を見落とすと 0.185mm しか空かない箇所が出る）。
+    **円形は直径の半分**（対角を使うと 41% 過大になり、BGA のファンアウトが
+    244 本から 45 本に激減した）。
+    """
+    w, h = mm(pd.GetSizeX()), mm(pd.GetSizeY())
+    try:
+        if pd.GetShape() in (pcbnew.PAD_SHAPE_CIRCLE, pcbnew.PAD_SHAPE_OVAL):
+            return max(w, h) / 2
+    except Exception:
+        pass
+    return math.hypot(w, h) / 2
+
+
 def seg_dist(x1, y1, x2, y2, px, py):
     """線分 (x1,y1)-(x2,y2) と点 (px,py) の距離。"""
     dx, dy = x2 - x1, y2 - y1
@@ -73,8 +89,7 @@ def main():
         r = f.GetReference()
         for pd in f.Pads():
             c = pd.GetCenter()
-            allpads.append((mm(c.x), mm(c.y),
-                            max(mm(pd.GetSizeX()), mm(pd.GetSizeY())) / 2))
+            allpads.append((mm(c.x), mm(c.y), pad_radius(pcbnew, pd, mm)))
         if r in want:
             fps[r] = (f, [(pd, mm(pd.GetCenter().x), mm(pd.GetCenter().y),
                            mm(pd.GetSizeX()) / 2) for pd in f.Pads()],
@@ -101,6 +116,39 @@ def main():
                   mm(v.GetWidth()) / 2)
                  for v in tracks
                  if isinstance(v, pcbnew.PCB_VIA) and in_thermal(v.GetPosition())]
+
+    # **ビア禁止のルールエリアを避ける。**
+    # microSD (J60) のようにフットプリントがキープアウトを持つ部品がある。
+    # **b.Zones() にはフットプリント内のゾーンが出ない**ので、
+    # フットプリント側も走査する。
+    keepouts = []
+    for z in b.Zones():
+        try:
+            if z.GetIsRuleArea() and z.GetDoNotAllowVias():
+                keepouts.append(z)
+        except Exception:
+            pass
+    # フットプリント内のキープアウトは座標系が違って Contains() が効かないので、
+    # **そのフットプリントの外接矩形ごと避ける**（保守的だが確実）。
+    ko_boxes = []
+    for fk in b.GetFootprints():
+        try:
+            if any(z.GetIsRuleArea() and z.GetDoNotAllowVias() for z in fk.Zones()):
+                bb = fk.GetBoundingBox(False, False)
+                ko_boxes.append((mm(bb.GetLeft()), mm(bb.GetTop()),
+                                 mm(bb.GetRight()), mm(bb.GetBottom())))
+        except Exception:
+            pass
+    if ko_boxes:
+        print(f"ビア禁止のフットプリント {len(ko_boxes)} 個の領域を避ける")
+
+    def blocked(x, y):
+        if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in ko_boxes):
+            return True
+        if not keepouts:
+            return False
+        v = pcbnew.VECTOR2I_MM(round(x, 3), round(y, 3))
+        return any(z.Outline().Contains(v) for z in keepouts)
 
     total_via = total_stub = 0
     report = []
@@ -153,6 +201,8 @@ def main():
                     if best is not None and d >= best[0]:
                         continue
                     vx, vy = px + dx, py + dy
+                    if blocked(vx, vy):
+                        continue
                     if not all(math.hypot(vx - ox, vy - oy)
                                >= orr + vdia / 2 + CLEAR
                                for ox, oy, orr in obst):
