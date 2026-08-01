@@ -190,7 +190,7 @@ flowchart LR
     HDMI5V --> HDMICON
 
     MPU -->|"RGMII + MDIO<br/>22Ω 直列"| PHY["RTL8211F(I)-CG<br/>10/100/1000M PHY"]
-    PHY -->|"MDI 4 pair<br/>+ ESD 保護"| RJ45["RJ45<br/>マグネティクス内蔵"]
+    PHY -->|"MDI 4 pair"| RJ45["RJ45<br/>マグネティクス内蔵"]
 
     MPU -->|"USB2H (HS)"| UA1["Type-A #1"]
     MPU -->|"USB3DR (HS モード)"| UA2["Type-A #2"]
@@ -251,7 +251,7 @@ AN5489 Fig.40 は RGMII 全線と MDC/MDIO に **22Ω の直列抵抗**を指定
 - GTX_CLK / RX_CLK は 125MHz。等長とスキューの管理対象
 - RTL8211F のストラップピン（PHY_AD[2:0], RXDLY, TXDLY, PLLOFF, CFG_LDO[1:0], CFG_EXT）は
   LED と兼用。**4.7k のプルアップ/プルダウンで確定させる**。LED の 510Ω と干渉しないこと
-- MDI 4 ペアに ESD 保護（Fig.40 は HSP051-4M10 × 2）
+- ~~MDI 4 ペアに ESD 保護~~ → **入れない（決定済み）**。`schematic-design.md` 4.4
 
 ### 4.3 高速信号の層割り当て
 

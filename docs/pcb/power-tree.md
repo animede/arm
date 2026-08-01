@@ -134,7 +134,7 @@ PMIC と MPU の間は I2C + サイドバンド信号で結ぶ（AN5727 / AN5489
 | `NRST` | RST_N | **0Ω を挟む**（RMA 手順で外す。AN5727） |
 | `PA0 (PWR_WKUP1)` | — | ウェイクアップ |
 | `PWR_LP` | — | 未使用なら **10k でプルして open** |
-| `PDR_ON` | — | AN5489 Fig.24 の処理に従う |
+| `PDR_ON` | — | **`VDDA1V8_AON` へ直結**（AN5489 Fig.24 注記 1） |
 
 電源投入時に PMIC が自動で立ち上げるのは **VDDCPU / VDDCORE / VDD / 1V8 / 3V3 と、
 ブートに要る VCC_eMMC・VDD3V3_USB** まで。

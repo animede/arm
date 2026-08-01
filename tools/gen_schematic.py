@@ -234,8 +234,10 @@ def sheet01():
     P.append(("F1", "Device:Fuse", "FHC32 402 XD 4.0A",
               "Fuse:Fuse_1206_3216Metric", x + 40, 40,
               {"1": "+5V_JACK", "2": "+5V_IN"}))
-    P.append(("C1", "Device:C", "22uF/16V",
-              "Capacitor_SMD:C_0805_2012Metric", x + 70, 40,
+    # 入力バルクは 1uF。小さくすることで突入電流を抑え、F1 の I2t 余裕を稼ぐ。
+    # PMIC 側に CVIN 4.7uF と CBUCKxIN 10uF x7 があるので局所デカップリングは足りる。
+    P.append(("C1", "Device:C", "1uF/16V",
+              "Capacitor_SMD:C_0603_1608Metric", x + 70, 40,
               {"1": "+5V_IN", "2": "GND"}))
     P.append(("C2", "Device:C", "0.1uF/16V",
               "Capacitor_SMD:C_0402_1005Metric", x + 90, 40,
@@ -452,6 +454,10 @@ def sheet03():
                 ("DSI_", "USB", "JT", "NJTRST", "NRST", "PWR_", "BOOT", "OSC",
                  "PDR_ON") + UNUSED):
             continue
+        if pin == "PDR_ON":
+            # AN5489 Fig.24 注記 1: PDR_ON は VDDA18AON へ**直結**する。
+            u7[ball] = "VDDA1V8_AON"
+            continue
         u7[ball] = None if pin.startswith(UNUSED) or pin.endswith("TXRTUNE") else pin
     P.append(("U3", "arm-symbols:STM32MP255DAJ3", "STM32MP255DAJ3",
               "arm-footprints:ST_TFBGA-361_16x16mm_Layout19x19_P0.8mm",
@@ -490,10 +496,10 @@ def sheet03():
     P.append(("Y2", "Device:Crystal", "32.768kHz",
               "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm", 640, 200,
               {"1": "OSC32_IN", "2": "OSC32_OUT"}))
-    # PDR_ON。AN5489 Fig.24 の処理に従うこと。ここは構造だけ置く
-    P.append(("R24", "Device:R", "10k (AN5489 Fig.24 で確認)",
-              "Resistor_SMD:R_0402_1005Metric", 640, 240,
-              {"1": "PDR_ON", "2": "VDD"}))
+    # PDR_ON は **VDDA1V8_AON へ直結**。
+    # AN5489 Fig.24 の注記 1:「PDR_ON must always be connected to VDDA18AON」。
+    # 抵抗を挟んだり VDD (3.3V) へ引いたりしてはいけない。
+    # 直結なので部品は無い。MPU 側でネットを繋ぐ (sheet03 の PDR_ON 割り当て)。
     # デバッグコネクタ (schematic-design.md 8.2)。
     # SWD + JTAG + コンソール UART5 + リセットを 1 個にまとめる。
     # UART5 はブート ROM 対応なので STM32CubeProgrammer の書き込みにも使える。
@@ -508,6 +514,14 @@ def sheet03():
     P.append(("J10", "Connector_Generic:Conn_01x03", "Console/Reset",
               "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
               760, 200, {"1": "NRST", "2": "GND", "3": "VDD"}))
+    # リセット釦。J10 の 1-2 番に外部釦を付けるのと並列。
+    # NRST は MPU 内部でプルアップされているので外付けプルアップは不要。
+    P.append(("SW3", "Switch:SW_Push", "リセット",
+              "Button_Switch_SMD:SW_SPST_TL3342", 760, 240,
+              {"1": "NRST", "2": "GND"}))
+    P.append(("C27", "Device:C", "100nF/16V",
+              "Capacitor_SMD:C_0402_1005Metric", 760, 270,
+              {"1": "NRST", "2": "GND"}))
     # 未使用ピンを ERC 上の電源源として宣言する。
     # !! いずれも処理が未確定。ネット名で見えるようにしてある !!
     for k, net in enumerate(["VDDIO4_UNUSED", "VREFP"]):

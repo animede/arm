@@ -143,7 +143,7 @@ RJ45 / USB / HDMI / DC ジャックは挿抜頻度が高い。
 |---|---|---|
 | HDMI（TMDS / DDC / HPD / 5V） | **TPD12S016** | **済**（±8kV 接触、IEC 61000-4-2） |
 | microSD（CLK/CMD/D0-D3） | **TPD6E05U06** | **済** |
-| Ethernet MDI 4 ペア | **HSP051-4M10 × 2** | **済**（AN5489 Fig.40） |
+| Ethernet MDI 4 ペア | ~~HSP051-4M10 × 2~~ | **入れない（決定済み）**。`schematic-design.md` 4.4 |
 | **USB2 の D+/D-（2 ポート）** | — | **未対策。下記参照** |
 | **DC 入力** | **チップヒューズ 4.0A**（釜屋 FHC32 402 XD） | **逆接続・サージ保護は未確定** |
 
