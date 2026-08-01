@@ -4,7 +4,7 @@
 生成物:
   arm.kicad_pro        ネットクラス / 設計ルール / ERC-DRC の重要度
   arm.kicad_sch        階層ルートシート (空)
-  arm.kicad_pcb        4 層の空基板
+  arm.kicad_pcb        6 層の空基板
   house-rules.kicad_dru カスタム設計ルール
   sym-lib-table / fp-lib-table  自作ライブラリの登録
 
@@ -266,7 +266,7 @@ def sexp_outline():
 
 
 def sexp_pcb():
-    """4 層。層構成は docs/pcb/stackup.md。外形は docs/pcb/placement.md。"""
+    """6 層。層構成は docs/pcb/stackup.md。外形は docs/pcb/placement.md。"""
     return (f'(kicad_pcb\n\t(version 20250907)\n\t(generator "arm/tools/gen_project.py")\n'
             f'\t(generator_version "10.0")\n'
             f'\t(general\n\t\t(thickness 1.6)\n\t\t(legacy_teardrops no)\n\t)\n'
@@ -275,6 +275,8 @@ def sexp_pcb():
             f'\t\t(0 "F.Cu" signal)\n'
             f'\t\t(1 "In1.Cu" signal)\n'
             f'\t\t(2 "In2.Cu" signal)\n'
+            f'\t\t(3 "In3.Cu" signal)\n'
+            f'\t\t(4 "In4.Cu" signal)\n'
             f'\t\t(31 "B.Cu" signal)\n'
             f'\t\t(32 "B.Adhes" user "B.Adhesive")\n'
             f'\t\t(33 "F.Adhes" user "F.Adhesive")\n'

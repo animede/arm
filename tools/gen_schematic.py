@@ -473,10 +473,15 @@ def sheet03():
         P.append((f"R2{i}", "Device:R", "1k",
                   "Resistor_SMD:R_0402_1005Metric", 700, 60 + i * 20,
                   {"1": f"BOOT{i}_SW", "2": "VDD"}))
-    # HSE 水晶。周波数は RM の supported frequencies を確認して確定する
-    P.append(("Y1", "Device:Crystal", "TBD MHz (要確定)",
+    # HSE 水晶 25MHz。DS14285 Table 42 の fHSE = 16〜48MHz に収まる。
+    # 負荷容量は水晶の CL が決まらないと算出できない (CL = C/2 + Cstray)。
+    P.append(("Y1", "Device:Crystal", "25MHz",
               "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 640, 160,
               {"1": "OSC_IN", "2": "OSC_OUT"}))
+    for k, (r, n) in enumerate((("C25", "OSC_IN"), ("C26", "OSC_OUT"))):
+        P.append((r, "Device:C", "要確定 (水晶の CL から算出)",
+                  "Capacitor_SMD:C_0402_1005Metric", 560 + k * 40, 170,
+                  {"1": n, "2": "GND"}))
     # UART ブート時に TX が浮くのを防ぐプルアップ (ST の推奨)
     P.append(("R25", "Device:R", "10k",
               "Resistor_SMD:R_0402_1005Metric", 700, 160,
@@ -690,17 +695,26 @@ def sheet06():
 def sheet07():
     """USB Type-A x2 と ESD 保護 — schematic-design.md 6章"""
     P = []
+    # 信号の並びは MPU -> コモンモードチョーク -> ESD -> コネクタ。
+    # ESD はサージの入口であるコネクタに最も近い位置に置く。
     for i, (dp, dm, vbus) in enumerate(
             [("USBH_HS_DP", "USBH_HS_DM", "VBUS_USB1"),
              ("USB3DR_DP", "USB3DR_DM", "VBUS_USB2")], start=1):
+        y = 100 + (i - 1) * 120
+        cdp, cdm = f"USB{i}_DP_CON", f"USB{i}_DM_CON"
+        # コモンモードチョーク。ACM2012 のパッドは 1-4 / 2-3 が各巻線なので
+        # シンボルは L_Coupled_1423 (1-4 が上の巻線、2-3 が下の巻線) を使う。
+        P.append((f"L{i}0", "Device:L_Coupled_1423", "90ohm@100MHz (USB2.0 用)",
+                  "Inductor_SMD:L_CommonModeChoke_Coilank_ACM2012", 60, y,
+                  {"1": dp, "4": cdp, "2": dm, "3": cdm}))
         # 筐体が無く人が直接触るので ESD 保護は必須 (placement.md 4章)
         P.append((f"U1{i}0", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6",
-                  "Package_TO_SOT_SMD:SOT-23-6", 80, 100 + (i - 1) * 120,
-                  {"1": dm, "6": dm, "3": dp, "4": dp, "2": "GND", "5": vbus}))
+                  "Package_TO_SOT_SMD:SOT-23-6", 140, y,
+                  {"1": cdm, "6": cdm, "3": cdp, "4": cdp,
+                   "2": "GND", "5": vbus}))
         P.append((f"J3{i}", "Connector:USB_A", f"USB2.0 Type-A #{i}",
-                  "Connector_USB:USB_A_Molex_67643_Horizontal",
-                  200, 100 + (i - 1) * 120,
-                  {"1": vbus, "2": dm, "3": dp, "4": "GND", "SH": "GND"}))
+                  "Connector_USB:USB_A_Molex_67643_Horizontal", 220, y,
+                  {"1": vbus, "2": cdm, "3": cdp, "4": "GND", "SH": "GND"}))
     return P
 
 
@@ -853,9 +867,14 @@ def sheet10():
               {"1": "LT_R6K", "2": "GND"}))
     P.append(("C400", "Device:C", "2nF", C0402, 100, 400,
               {"1": "LT_LPF", "2": "GND"}))
-    P.append(("Y4", "Device:Crystal", "TBD MHz (要確定)",
+    # LT8912B の基準クロック 25MHz。負荷容量は水晶の CL から算出する。
+    # データシート 7.6: XTALI/XTALO は極力短く、ノイズ源から離すこと。
+    P.append(("Y4", "Device:Crystal", "25MHz",
               "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm", 140, 400,
               {"1": "LT_XTALI", "2": "LT_XTALO"}))
+    for k, (r, n) in enumerate((("C420", "LT_XTALI"), ("C421", "LT_XTALO"))):
+        P.append((r, "Device:C", "要確定 (水晶の CL から算出)", C0402,
+                  60 + k * 40, 440, {"1": n, "2": "GND"}))
     for i in range(6):
         P.append((f"C4{i+1:02d}", "Device:C", "0.1uF/6.3V", C0402,
                   200 + i * 20, 400, {"1": V18, "2": "GND"}))
