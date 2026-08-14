@@ -181,16 +181,30 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 
 **ここで踏んだ罠 2 つ。同じことを繰り返さないために残す。**
 
-- **`kicad-cli pcb drc` はゾーンを再フィルしない。** ビアを動かしたまま
+- **`kicad-cli pcb drc` は既定ではゾーンを再フィルしない。** ビアを動かしたまま
   保存された基板を検査すると、**実在しない短絡が出る**（今回は移動した
   `VDD2_DDR` ビア 1 本で clearance/hole_clearance の error が 6 件）。
-  **基板を書き換えるスクリプトの最後で必ず `pcbnew.ZONE_FILLER(b).Fill(b.Zones())`
-  を呼ぶ。** 呼ばずに出た違反を信じない
-- **`bga_fanout_track`（min 0.10mm）の免除が広すぎる。** 条件が
-  `A.insideCourtyard('U3')` なので、**一部でもコートヤードに掛かれば通る**。
+  **検査は `kicad-cli pcb drc --refill-zones` で回す。** 基板を書き換える
+  スクリプト側でも、保存前に `pcbnew.ZONE_FILLER(b).Fill(b.Zones())` を呼ぶ
+- **`insideCourtyard` / `insideArea` は「一部でも重なれば真」**（2026-08-14 に
+  実験で確認）。`bga_fanout_track`（min 0.10mm）の免除がこれで書かれていたため、
   BGA から出た 6mm の 0.1mm 配線まで免除され、CK 9 区間のうち DRC が
   捕まえたのは U3–U4 の隙間に完全に収まる 1 区間だけだった。
-  **細すぎる配線を DRC は捕まえてくれない前提で、線幅は自分で確認する**
+  → **`A.enclosedByArea('BGA_ESCAPE')`（完全包含のみ真）に変更して解決済み。**
+  エリアの実体は `tools/bga_escape_area.py` が作る。
+  **エリアを消すとルールは無言で全部を弾く**ので注意
+
+### 5.4 `enclosedByArea` の実験結果（2026-08-14）
+
+DRC の式は「構文が通る」ことと「意図通り効く」ことが別なので、実測した記録を残す。
+テスト方法は、BGA 内に収まる 0.1mm 配線 A と BGA から出る 0.1mm 配線 B を
+一時的に置いて、どちらで発火するかを見る。
+
+| 式 | A（完全内包） | B（はみ出す） | 判定 |
+|---|---|---|---|
+| `A.insideArea('X')` | 発火 | **発火** | 一部重なりで真。**免除には使えない** |
+| `A.enclosedByArea('X')` | 発火 | 発火しない | **完全包含のみ真。免除はこれで書く** |
+| `A.Length > 2mm` | — | — | **KiCad 10.0.5 では使えない。** 構文エラーも出ず無言で false |
 
 ---
 
@@ -205,6 +219,8 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 | `tools/planes.py` | 内層プレーン | **基板** |
 | `tools/plane_vias.py` | SMD パッド → プレーン | **基板** |
 | `tools/route.py` | 直線と L 字で引ける分だけ | **基板** |
+| `tools/setup_editing.py` | 配線幅・ビア・差動ペア・レイヤペアの選択肢 | `.kicad_pro` |
+| `tools/bga_escape_area.py` | `BGA_ESCAPE` ルールエリア（DRC の免除に使う） | **基板** |
 | `tools/measure.py` | 判断に使った数値の測り直し | 読み取り専用 |
 | `tools/impedance.py` | DDR 線幅のインピーダンス換算（暫定スタックアップ） | 読み取り専用 |
 | `tools/dq_swap.py` | バイト内 DQ 入れ替えの交差最小化案 | 読み取り専用 |

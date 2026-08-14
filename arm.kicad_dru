@@ -177,9 +177,17 @@
 # BGA 内のスタブは細くしないとボール間を通せない。
 # 0.8mm ピッチでボール間の隙間は 0.8-0.32 = 0.48mm。
 # 0.15mm 幅 + 両側 0.125mm = 0.40mm で収まる。
+#
+# !! 免除は `enclosedByArea` で書く。`insideCourtyard` にしてはいけない !!
+# **`insideCourtyard` / `insideArea` は「一部でも重なれば真」**（実験で確認）。
+# それで書くと BGA から出た長い細線まで免除され、2026-08-04 の DDR CK 配線
+# （0.1mm・9 区間）で DRC が捕まえたのは 1 区間だけだった。
+# `enclosedByArea` は**完全に内包されている場合だけ真**。
+# エリアの実体は `tools/bga_escape_area.py` が作る。
+# **エリアが無いとこのルールは無言で全部を弾く**ので、消さないこと。
 (rule "bga_fanout_track"
 	(constraint track_width (min 0.10mm))
-	(condition "A.Type == 'Track' && (A.insideCourtyard('U3') || A.insideCourtyard('U4') || A.insideCourtyard('U50'))")
+	(condition "A.Type == 'Track' && A.enclosedByArea('BGA_ESCAPE')")
 	(severity error))
 
 # 穴同士・穴とパッドの間隔も BGA 内では詰める。
