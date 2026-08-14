@@ -12,6 +12,15 @@ _autosave-*
 fp-info-cache
 ~*.lck
 
+# KiCad のローカル履歴 (File > Local History)。中は別の git リポジトリなので
+# 絶対にコミットしない。**未保存の作業の復元先として実際に役に立つ**ので
+# 消さないこと (docs/pcb/status.md の復元の記録)。
+.history/
+
+# ファイルマネージャが作る複製
+* (コピー).*
+*\ copy.*
+
 # 製造データの出力先 (releases/ は上書き禁止なのでコミットする)
 fab/output/
 
