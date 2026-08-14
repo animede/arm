@@ -17,6 +17,7 @@ STM32MP255 シングルボードコンピュータ基板の設計。
 | 基板の配置 | **完了**（固定 29 個・自動 152 個・DRC の該当違反 0） |
 | BGA ファンアウト | **完了**（ビア 241・信号は全数） |
 | 内層プレーン | **完了**（8 枚） |
+| **DDR 配線の下準備**（設計値・ネットクラス・DRC ルール） | **完了**（2026-08-03、下記 5.1） |
 | **信号の配線** | **途中**（ラッツネスト 544 残） |
 | 表層ベタ・ステッチング | **未着手**（配線後にやる） |
 | 製造データ | **未着手** |
@@ -32,6 +33,7 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 | ERC | **0** |
 | DRC（クリアランス・短絡・穴・キープアウト・線幅） | **0** |
 | DRC（未配線 499 / via_dangling 114 / シルク 120） | 配線とベタで解消する |
+| DRC（DDR skew 警告 8） | 部分配線どうしの比較。配線完了後にルールを error に上げて潰す |
 | `check_bom_rules.py` | **0** |
 | `check_house_rules.py` | 52 件（`decap-via` / `via-return` / `edge-stitching`）。**配線とベタの後に潰す** |
 
@@ -77,6 +79,8 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 | **STPMIC25D の角パッドが 0.1mm 重なって短絡していた** | 自作フットプリントのバグ。端子寸法に合わせ直して +0.15mm に |
 | **自作 QFN 2 種に放熱ビアを焼き込んでいた** | 衝突 1 の運用（`THERMAL_VIA_OK` 内の実ビア）に反する。削除 |
 | **`house-rules.kicad_dru` が一度も読まれていなかった** | KiCad は `<プロジェクト名>.kicad_dru` を探す。**ハウスルール 5 の担保が空手形だった**。`arm.kicad_dru` に改名 |
+| **`_T/_C` / `_DP/_DM` を KiCad は差動ペアと認識しない**（`_P/_N` のみ。実験で確認） | ペア配線・`diff_pair_gap` DRC が全て無効だった。DDR は `_P/_N` へ改名済み。**USB は未改名** |
+| **AN5489 の「バイト入れ替え可」は AN5724 と矛盾** | DDR 配線専用でより新しい AN5724 Rev 4（LPDDR4 は「No swappable byte」）の狭い方に従う |
 
 ### 私（アシスタント）の判断の誤り
 
@@ -102,6 +106,8 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 | 7 | **RJ45 の型番** | 今は汎用 8 ピン + シールドで置いている |
 | 8 | **入力バルクコンデンサの検証** | 1µF に決めたが、突入電流とヒューズの I²t を実測で確認 |
 | 9 | **業者への確認事項** | `docs/pcb/fab.md`（BGA の 0.1mm クリアランス、0.45mm ビア、0.25mm ドリル、アスペクト比 6.4:1、0.15mm パッド間隔） |
+| 10 | **ST の DDR 等長テーブル** | myST の「Examples of DDR memory routing on STM32MP2 MPUs」内の Excel。**入手して U3 のパッドに die length を設定するまで DDR の skew 判定は基板配線長のみ**（`routing.md` 6.1） |
+| 11 | **基板屋のスタックアップ提示後に DDR 線幅を再計算** | `tools/impedance.py`。今は Er 4.5 仮定の暫定値（`stackup.md`） |
 
 ---
 
@@ -114,14 +120,31 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 順序は DDR → RGMII → DSI/TMDS → USB → その他。
 制約が厳しい順。あとから動かせないものを先に引く。
 
+**DDR の下準備は 2026-08-03 に整備済み**（数値と根拠は `routing.md` 6.1）:
+
+- AN5724 Rev 4 を `docs/pcb/datasheets/an5724.pdf` に取得。
+  等長（バイト内 ±1.42mm / A/C↔CK ±3.55mm / DQS↔CK ±12.06mm）と
+  S-3S 間隔をルール化
+- ネットクラス `DDR_DATA0` / `DDR_DATA1` / `DDR_AC`（線幅は 55Ω/100Ω を
+  暫定スタックアップで換算。`stackup.md`）
+- `arm.kicad_dru` に `ddr_*` ルール一式（データ表層限定・線幅・ペア間隔・
+  skew・S-3S）。**skew は配線完了後に warning → error に上げる**
+- **`DDR_DQS*_T/_C` と `DDR_CK_T/_C` は `_P/_N` へ改名済み**
+  （KiCad が `_T/_C` を差動ペアと認識しないため。ERC/DRC 0 確認済み）。
+  **USB の `_DP/_DM` も未認識なので、USB 配線前に改名すること**
+- Board Setup の Physical Stackup 入力済み（Er 4.5 暫定）
+
 守ること（`docs/pcb/routing.md` 6 章）:
-- **DDR の内層は L3**（基準面が L2 のソリッド GND になる）
+- **データ（DQ/DMI/DQS）は F.Cu のみ**（DRC が禁止する）。**A/C は L3**
 - **RGMII は BGA の下辺に沿って右へ流す**（BGA の下を横断しない）
 - 差動ペアは同一層で完結させる
 - 基準面（L2 / L5）にスリットを作らない
+- 既存 DDR 配線の 0.2mm 幅区間は 0.13 / 0.19mm で引き直す
 
-**DQ の入れ替えは ST が許可している**（AN5489）。配線しながら決めて、
-確定したら `tools/gen_schematic.py` の `PORT_NETS` を書き換える。
+**DQ の入れ替えはバイト内のビットのみ可**（AN5724 5.1。バイト同士は不可 —
+以前の AN5489 由来の記載を訂正、`routing.md` 4 章）。`tools/dq_swap.py` の
+最適化案で直線交差 91 → 73 組。配線しながら採用を決め、確定したら
+`tools/gen_schematic.py` の DRAM 側割当を書き換える。
 
 ### 5.2 配線後
 
@@ -145,6 +168,8 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 | `tools/plane_vias.py` | SMD パッド → プレーン | **基板** |
 | `tools/route.py` | 直線と L 字で引ける分だけ | **基板** |
 | `tools/measure.py` | 判断に使った数値の測り直し | 読み取り専用 |
+| `tools/impedance.py` | DDR 線幅のインピーダンス換算（暫定スタックアップ） | 読み取り専用 |
+| `tools/dq_swap.py` | バイト内 DQ 入れ替えの交差最小化案 | 読み取り専用 |
 | `tools/check_house_rules.py` | レイアウト規約の検査 | 読み取り専用 |
 | `tools/check_bom_rules.py` | BOM 規約の検査 | 読み取り専用 |
 | `fab/make-fab.sh` | 製造データ | `fab/out/` |

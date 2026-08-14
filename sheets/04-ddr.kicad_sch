@@ -10776,7 +10776,7 @@
 			(justify right)
 		)
 	)
-	(global_label "DDR_CK_T"
+	(global_label "DDR_CK_P"
 		(shape bidirectional)
 		(at 31.75 95.25 180)
 		(fields_autoplaced yes)
@@ -10788,7 +10788,7 @@
 			(justify right)
 		)
 	)
-	(global_label "DDR_CK_C"
+	(global_label "DDR_CK_N"
 		(shape bidirectional)
 		(at 31.75 97.79 180)
 		(fields_autoplaced yes)
@@ -11088,7 +11088,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS0_T"
+	(global_label "DDR_DQS0_P"
 		(shape bidirectional)
 		(at 87.63 138.43 0)
 		(fields_autoplaced yes)
@@ -11100,7 +11100,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS0_C"
+	(global_label "DDR_DQS0_N"
 		(shape bidirectional)
 		(at 87.63 135.89 0)
 		(fields_autoplaced yes)
@@ -11124,7 +11124,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS1_T"
+	(global_label "DDR_DQS1_P"
 		(shape bidirectional)
 		(at 87.63 143.51 0)
 		(fields_autoplaced yes)
@@ -11136,7 +11136,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS1_C"
+	(global_label "DDR_DQS1_N"
 		(shape bidirectional)
 		(at 87.63 140.97 0)
 		(fields_autoplaced yes)
@@ -13196,7 +13196,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS0_T"
+	(global_label "DDR_DQS0_P"
 		(shape bidirectional)
 		(at 455.93 127.0 0)
 		(fields_autoplaced yes)
@@ -13208,7 +13208,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_DQS1_T"
+	(global_label "DDR_DQS1_P"
 		(shape bidirectional)
 		(at 455.93 132.08 0)
 		(fields_autoplaced yes)
@@ -13232,7 +13232,7 @@
 			(justify right)
 		)
 	)
-	(global_label "DDR_DQS0_C"
+	(global_label "DDR_DQS0_N"
 		(shape bidirectional)
 		(at 455.93 124.46 0)
 		(fields_autoplaced yes)
@@ -13268,7 +13268,7 @@
 			(justify right)
 		)
 	)
-	(global_label "DDR_DQS1_C"
+	(global_label "DDR_DQS1_N"
 		(shape bidirectional)
 		(at 455.93 129.54 0)
 		(fields_autoplaced yes)
@@ -13553,7 +13553,7 @@
 			(justify right)
 		)
 	)
-	(global_label "DDR_CK_T"
+	(global_label "DDR_CK_P"
 		(shape bidirectional)
 		(at 585.47 114.3 0)
 		(fields_autoplaced yes)
@@ -13565,7 +13565,7 @@
 			(justify left)
 		)
 	)
-	(global_label "DDR_CK_C"
+	(global_label "DDR_CK_N"
 		(shape bidirectional)
 		(at 585.47 111.76 0)
 		(fields_autoplaced yes)

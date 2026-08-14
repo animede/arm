@@ -22,31 +22,107 @@
 # 「約 10mm 間隔で並べる」は DRC では書けない。
 # check_house_rules.py --check edge-stitching に委ねる。
 
-# --- 差動ペアのインピーダンス制御 ---------------------------------------
-# !! 未確定 !!
-# docs/pcb/stackup.md の指示どおり、業者提示のスタックアップで
-# 線幅と間隔を計算し、Board Setup > Physical Stackup を埋めてから
-# 下記のルールを有効にすること。埋めずに値を決めてはいけない。
+# ========================================================================
+# LPDDR4 (AN5724 Rev4 = docs/pcb/datasheets/an5724.pdf)
 #
-# 対象と目標インピーダンス:
-#   LPDDR4  55 ohm シングルエンド / 100 ohm 差動 (AN5489 Fig.26)
-#   USB2 HS 90 ohm 差動
-#   HDMI TMDS 100 ohm 差動
-#   MIPI DSI 100 ohm 差動
+# 線幅・間隔の根拠: AN5724 6.3 (SE 55 ohm ±10% / 差動 100 ohm ±10%) を
+# docs/pcb/stackup.md の 6 層構成 (Er 4.5 仮定・基板屋未確定) で
+# tools/impedance.py により換算した値。基板屋のスタックアップが
+# 提示されたら測り直すこと。
+#   L1 (h=0.1mm): SE 0.13mm / DQS 差動 w0.12 gap0.15
+#   L3 (h1=0.2mm, 下は 0.6mm 先の VDD プレーン): SE 0.19mm / CK 差動 w0.15 gap0.20
 #
-# (rule "ddr_diff"
-# 	(constraint diff_pair_gap (min X) (opt X) (max X))
-# 	(constraint track_width  (min Y) (opt Y) (max Y))
-# 	(condition "A.NetClass == 'DDR_DQ_BYTE0' || A.NetClass == 'DDR_DQ_BYTE1'"))
+# 等長の根拠: AN5724 7.2 / 7.3 (16bit LPDDR4)
+#   バイト内 DQ/DMI <-> DQS: ±1.42mm / DQS <-> CK: ±12.06mm / CA/CS/CKE <-> CK: ±3.55mm
+# KiCad の skew は「グループ内最長ネットとの差」を判定する (実測で確認)。
+# ±X を「最長-最短 ≤ X」として運用する (安全側)。
+#
+# !! 注意 !! AN5724 の等長は MPU パッケージ内配線長を含む。ST の
+# 等長テーブル (Examples of DDR memory routing, myST 要ログイン) を入手して
+# U3 のパッドに die length を設定するまで、skew 判定は基板配線長のみ。
 
-# --- 等長 / スキュー -----------------------------------------------------
-# !! 未確定 !!
-# LPDDR4 と RGMII の等長・スキュー上限は、選定部品のタイミングバジェットから
-# 決める。数値が出るまでルールを書かない (推測値を入れると誤った安心につながる)。
-#
-# (rule "ddr_byte0_skew"
-# 	(constraint skew (max Xmm))
-# 	(condition "A.NetClass == 'DDR_DQ_BYTE0'"))
+# --- データ信号は表層のみ (AN5724 7.1) ----------------------------------
+(rule "ddr_data_top_only"
+	(constraint disallow track)
+	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && A.Layer != 'F.Cu'")
+	(severity error))
+
+# --- 線幅 (インピーダンス) ----------------------------------------------
+# BGA コートヤード内は後段の bga_fanout_track が優先される (後勝ち)。
+(rule "ddr_width_data_l1"
+	(layer F.Cu)
+	(constraint track_width (min 0.125mm) (opt 0.13mm))
+	(condition "A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1'")
+	(severity error))
+(rule "ddr_width_ac_l3"
+	(layer In2.Cu)
+	(constraint track_width (min 0.18mm) (opt 0.19mm))
+	(condition "A.NetClass == 'DDR_AC'")
+	(severity error))
+
+# --- 差動ペア間隔 --------------------------------------------------------
+# BGA 下はボールピッチでギャップを維持できないので除外 (AN5724 6.1 の
+# ファンアウト例外と同じ扱い)。
+(rule "ddr_dqs_gap"
+	(layer F.Cu)
+	(constraint diff_pair_gap (min 0.15mm) (opt 0.15mm) (max 0.2mm))
+	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && !A.insideCourtyard('U3') && !A.insideCourtyard('U4')")
+	(severity error))
+(rule "ddr_ck_gap"
+	(layer In2.Cu)
+	(constraint diff_pair_gap (min 0.2mm) (opt 0.2mm) (max 0.25mm))
+	(condition "A.NetClass == 'DDR_AC' && !A.insideCourtyard('U3') && !A.insideCourtyard('U4')")
+	(severity error))
+
+# --- 等長 / スキュー (AN5724 7.2 / 7.3) ---------------------------------
+# 配線が進むまでは部分配線どうしの比較になるため warning。
+# **配線完了後に error へ上げること** (docs/pcb/routing.md)。
+(rule "ddr_skew_byte0"
+	(constraint skew (max 1.42mm))
+	(condition "A.NetClass == 'DDR_DATA0'")
+	(severity warning))
+(rule "ddr_skew_byte1"
+	(constraint skew (max 1.42mm))
+	(condition "A.NetClass == 'DDR_DATA1'")
+	(severity warning))
+(rule "ddr_skew_ac"
+	(constraint skew (max 3.55mm))
+	(condition "A.NetName == 'DDR_CA*' || A.NetName == 'DDR_CS' || A.NetName == 'DDR_CKE' || A.NetName == 'DDR_CK_*'")
+	(severity warning))
+(rule "ddr_skew_dqs_ck"
+	(constraint skew (max 12.06mm))
+	(condition "A.NetName == 'DDR_DQS*' || A.NetName == 'DDR_CK_*'")
+	(severity warning))
+
+# --- S-3S アイソレーション (AN5724 6.1) ---------------------------------
+# S = 基準面までの誘電体厚。L1: S=0.1 -> 間隔 0.3mm / L3: S=0.2 -> 0.6mm。
+# BGA 下は適用外 (後段の bga_fanout_* が優先)。差動ペア内は除外。
+# 「可能な限り守る」規定なので warning とし、配線後に残った箇所は
+# 短いことを目視で確認する。
+(rule "ddr_s3s_l1"
+	(layer F.Cu)
+	(constraint clearance (min 0.3mm))
+	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && B.Type == 'Track' && !AB.isCoupledDiffPair()")
+	(severity warning))
+(rule "ddr_s3s_l3"
+	(layer In2.Cu)
+	(constraint clearance (min 0.6mm))
+	(condition "A.NetClass == 'DDR_AC' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
+	(severity warning))
+
+# --- VDD2_DDR プレーンと A/C 配線の間隔 (In2.Cu) -------------------------
+# L3 の A/C は VDD2_DDR ベタを削って通る。ベタが近いとコプレーナ効果で
+# インピーダンスが下がるので、ギャップ 2h=0.4mm 以上を目安にする
+# (式による値ではなく目安。docs/pcb/routing.md 参照)。
+(rule "ddr_ac_zone_gap"
+	(layer In2.Cu)
+	(constraint clearance (min 0.4mm))
+	(condition "A.NetClass == 'DDR_AC' && B.Type == 'Zone'")
+	(severity warning))
+
+# --- 残りの高速差動 (未確定のまま) --------------------------------------
+# USB2 HS 90 ohm / HDMI TMDS 100 ohm / MIPI DSI 100 ohm は
+# DDR と同様に tools/impedance.py へ追加してから確定する。
 
 # --- ハウスルール 7: データシート由来の細ピッチ land pattern ------------
 # 下記は**パッケージ寸法そのものが 0.2mm を満たせない**部品。

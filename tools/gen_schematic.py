@@ -548,7 +548,7 @@ def sheet04():
            balls["DDR_ZQ"]: "DDR_ZQ_MPU",
            balls["DDR_VREF"]: None,          # 未接続のままにすること (AN5489)
            balls["DDR_A0"]: "DDR_CKE",
-           balls["DDR_A4"]: "DDR_CK_T", balls["DDR_A5"]: "DDR_CK_C",
+           balls["DDR_A4"]: "DDR_CK_P", balls["DDR_A5"]: "DDR_CK_N",
            balls["DDR_A6"]: "DDR_CS"}
     for i, a in enumerate([2, 3, 8, 9, 10, 11]):      # CA0..CA5
         mpu[balls[f"DDR_A{a}"]] = f"DDR_CA{i}"
@@ -577,7 +577,7 @@ def sheet04():
 
     NET = {"RESET_n": "DDR_RESETN", "ZQ": "DDR_ZQ_MEM",
            "ODT_CA": "VDD2_DDR",
-           "CK_t": "DDR_CK_T", "CK_c": "DDR_CK_C",
+           "CK_t": "DDR_CK_P", "CK_c": "DDR_CK_N",
            "CS": "DDR_CS", "CKE": "DDR_CKE",
            "VDD1": "VDD1_DDR", "VDD2": "VDD2_DDR", "VDDQ": "VDD2_DDR",
            "VSS": "GND"}

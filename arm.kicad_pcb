@@ -34,6 +34,89 @@
 		(33 "B.Fab" user)
 	)
 	(setup
+		(stackup
+			(layer "F.SilkS"
+				(type "Top Silk Screen")
+			)
+			(layer "F.Paste"
+				(type "Top Solder Paste")
+			)
+			(layer "F.Mask"
+				(type "Top Solder Mask")
+				(thickness 0.01)
+			)
+			(layer "F.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 1"
+				(type "prepreg")
+				(thickness 0.1)
+				(material "FR4")
+				(epsilon_r 4.5)
+				(loss_tangent 0.02)
+			)
+			(layer "In1.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 2"
+				(type "prepreg")
+				(thickness 0.2)
+				(material "FR4")
+				(epsilon_r 4.5)
+				(loss_tangent 0.02)
+			)
+			(layer "In2.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 3"
+				(type "core")
+				(thickness 0.6)
+				(material "FR4")
+				(epsilon_r 4.5)
+				(loss_tangent 0.02)
+			)
+			(layer "In3.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 4"
+				(type "prepreg")
+				(thickness 0.2)
+				(material "FR4")
+				(epsilon_r 4.5)
+				(loss_tangent 0.02)
+			)
+			(layer "In4.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "dielectric 5"
+				(type "prepreg")
+				(thickness 0.1)
+				(material "FR4")
+				(epsilon_r 4.5)
+				(loss_tangent 0.02)
+			)
+			(layer "B.Cu"
+				(type "copper")
+				(thickness 0.035)
+			)
+			(layer "B.Mask"
+				(type "Bottom Solder Mask")
+				(thickness 0.01)
+			)
+			(layer "B.Paste"
+				(type "Bottom Solder Paste")
+			)
+			(layer "B.SilkS"
+				(type "Bottom Silk Screen")
+			)
+			(copper_finish "None")
+			(dielectric_constraints no)
+		)
 		(pad_to_mask_clearance 0)
 		(allow_soldermask_bridges_in_footprints no)
 		(tenting
@@ -20896,7 +20979,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS0_T")
+			(net "DDR_DQS0_P")
 			(uuid "6824e4b9-e699-4071-8dcf-c502bd32cd2b")
 		)
 		(pad "D4" smd circle
@@ -20936,7 +21019,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS1_T")
+			(net "DDR_DQS1_P")
 			(uuid "846f3909-e350-4311-a4a1-4cef733fd137")
 		)
 		(pad "D11" smd circle
@@ -20976,7 +21059,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS0_C")
+			(net "DDR_DQS0_N")
 			(uuid "605e2f07-6023-414d-8713-3f8257eb6ef9")
 		)
 		(pad "E4" smd circle
@@ -21016,7 +21099,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS1_C")
+			(net "DDR_DQS1_N")
 			(uuid "f589a193-34b6-4116-b1a5-91c98a8b5a77")
 		)
 		(pad "E11" smd circle
@@ -21317,7 +21400,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_CK_T")
+			(net "DDR_CK_P")
 			(uuid "ebae53db-8afa-4b53-8a9b-033f7dfa6d9c")
 		)
 		(pad "J9" smd circle
@@ -21325,7 +21408,7 @@
 			(size 0.27 0.27)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_CK_C")
+			(net "DDR_CK_N")
 			(uuid "9b2115e1-59ee-4b58-a818-97f67e0eb5b2")
 		)
 		(pad "J10" smd circle
@@ -27095,7 +27178,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS1_C")
+			(net "DDR_DQS1_N")
 			(uuid "551b8880-0052-4f30-9892-f633c1b63e07")
 		)
 		(pad "B19" smd circle
@@ -27103,7 +27186,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS1_T")
+			(net "DDR_DQS1_P")
 			(uuid "cbc901ab-f468-4957-b24e-82d95bf80dc9")
 		)
 		(pad "C1" smd circle
@@ -28398,7 +28481,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_CK_C")
+			(net "DDR_CK_N")
 			(uuid "a3681eee-32bc-4d97-a058-29634f7f54f3")
 		)
 		(pad "L18" smd circle
@@ -28545,7 +28628,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_CK_T")
+			(net "DDR_CK_P")
 			(uuid "5e7aa6cb-771c-4660-a18b-71bf92de4613")
 		)
 		(pad "M18" smd circle
@@ -29416,7 +29499,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS0_C")
+			(net "DDR_DQS0_N")
 			(uuid "ed2ab0ca-7a10-47b6-823f-4f3233ea817f")
 		)
 		(pad "V19" smd circle
@@ -29424,7 +29507,7 @@
 			(size 0.32 0.32)
 			(property pad_prop_bga)
 			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "DDR_DQS0_T")
+			(net "DDR_DQS0_P")
 			(uuid "26aba7d1-5b74-485c-a067-201fef6a7f22")
 		)
 		(pad "W1" smd circle
@@ -45749,7 +45832,7 @@
 		(end 66.825 34.45)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_DQS0_T")
+		(net "DDR_DQS0_P")
 		(uuid "09a5db18-68a6-4832-ab2e-b9ae2a634d38")
 	)
 	(segment
@@ -45757,7 +45840,7 @@
 		(end 66.825 34.45)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_DQS0_T")
+		(net "DDR_DQS0_P")
 		(uuid "5553c09c-27c8-486b-be67-a639a6710fd8")
 	)
 	(via
@@ -45765,7 +45848,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_DQS0_T")
+		(net "DDR_DQS0_P")
 		(uuid "1abd8841-62c1-4185-871a-adcbce3cd79f")
 	)
 	(segment
@@ -45773,7 +45856,7 @@
 		(end 66.825 28.85)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_DQS1_T")
+		(net "DDR_DQS1_P")
 		(uuid "1c871878-423f-4353-8581-77d57330424e")
 	)
 	(segment
@@ -45781,7 +45864,7 @@
 		(end 66.825 28.85)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_DQS1_T")
+		(net "DDR_DQS1_P")
 		(uuid "358a6cee-1d25-482f-a9e9-7d7f67557ce4")
 	)
 	(via
@@ -45789,7 +45872,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_DQS1_T")
+		(net "DDR_DQS1_P")
 		(uuid "fc4fe12d-fd25-418f-ad9c-dcb164701fda")
 	)
 	(segment
@@ -45797,7 +45880,7 @@
 		(end 67.475 34.45)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_DQS0_C")
+		(net "DDR_DQS0_N")
 		(uuid "5829c680-f2ba-45e8-acbe-b4c3ebc4094a")
 	)
 	(segment
@@ -45805,7 +45888,7 @@
 		(end 67.475 34.45)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_DQS0_C")
+		(net "DDR_DQS0_N")
 		(uuid "5e0da8f1-ef10-485e-b0e9-9a98ab1749c1")
 	)
 	(via
@@ -45813,7 +45896,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_DQS0_C")
+		(net "DDR_DQS0_N")
 		(uuid "2c7ac183-6faa-4d48-8641-12fb598bfcb4")
 	)
 	(segment
@@ -45869,7 +45952,7 @@
 		(end 67.475 28.85)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_DQS1_C")
+		(net "DDR_DQS1_N")
 		(uuid "59c77f49-0f23-43ec-b65c-daaf774928ba")
 	)
 	(segment
@@ -45877,7 +45960,7 @@
 		(end 67.475 28.85)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_DQS1_C")
+		(net "DDR_DQS1_N")
 		(uuid "a5eaf2e2-d050-4ee9-a53f-ae6268f97443")
 	)
 	(via
@@ -45885,7 +45968,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_DQS1_C")
+		(net "DDR_DQS1_N")
 		(uuid "10a7403e-a7db-49e3-b3d0-4d893dd3ec16")
 	)
 	(segment
@@ -46133,7 +46216,7 @@
 		(end 70.275 31.25)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "057ac64a-2e10-43cd-97cf-d0b6db7f0db3")
 	)
 	(segment
@@ -46141,7 +46224,7 @@
 		(end 57.2 33.2)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "0cd9b0f4-a770-4058-8aa8-30aeb369939d")
 	)
 	(segment
@@ -46149,7 +46232,7 @@
 		(end 70.275 31.25)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "a39fd729-e4e7-409f-8fba-42c5e7df77ec")
 	)
 	(segment
@@ -46157,7 +46240,7 @@
 		(end 57.2 33.2)
 		(width 0.15)
 		(layer "F.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "b2ad81df-fa80-4f9e-8074-01b2888aeed7")
 	)
 	(via
@@ -46165,7 +46248,7 @@
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "03d4692f-9e49-461a-a6c5-c6890539fb12")
 	)
 	(via
@@ -46173,7 +46256,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_CK_T")
+		(net "DDR_CK_P")
 		(uuid "5a2c6659-35eb-4340-a21e-e5f5bac19fb3")
 	)
 	(segment
@@ -46181,7 +46264,7 @@
 		(end 57.2 32.4)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "34cf55b2-978d-4f72-bd0d-b59483d40f9c")
 	)
 	(segment
@@ -46189,7 +46272,7 @@
 		(end 70.075 29.65)
 		(width 0.13)
 		(layer "F.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "48edb367-aa40-4db8-9107-ee53da55483c")
 	)
 	(segment
@@ -46197,7 +46280,7 @@
 		(end 70.075 29.65)
 		(width 0.2)
 		(layer "F.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "7839eb27-7fe8-4fbb-b9e7-e768666df100")
 	)
 	(segment
@@ -46205,7 +46288,7 @@
 		(end 57.2 32.4)
 		(width 0.15)
 		(layer "F.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "8a2d6861-c615-4bc8-a121-4801d33ada4f")
 	)
 	(via
@@ -46213,7 +46296,7 @@
 		(size 0.5)
 		(drill 0.3)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "7300e303-1713-4f73-831e-b464e09a2c57")
 	)
 	(via
@@ -46221,7 +46304,7 @@
 		(size 0.45)
 		(drill 0.25)
 		(layers "F.Cu" "B.Cu")
-		(net "DDR_CK_C")
+		(net "DDR_CK_N")
 		(uuid "a73fa427-d7d3-4a9d-bb8b-dde2ff185bc3")
 	)
 	(segment
