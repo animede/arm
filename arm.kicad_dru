@@ -22,6 +22,19 @@
 # 「約 10mm 間隔で並べる」は DRC では書けない。
 # check_house_rules.py --check edge-stitching に委ねる。
 
+# --- 全体の最小線幅 ------------------------------------------------------
+# **Board Setup の min_track_width は 0.1mm (製造限界) まで下げてある。**
+# 設計上の既定値はここで 0.2mm として与え、DDR と BGA だけ後段の個別ルールで
+# 緩める (後に書いたルールが優先)。
+#
+# なぜこうするか: min_track_width を 0.2mm のままにすると、**設計値 0.13 /
+# 0.19mm の DDR がルータで引けない**。基板既定値は「製造できる下限」であって
+# 「設計上使いたい幅」ではない。docs/pcb/fab.md も BGA 内 0.10mm を
+# 業者確認事項として記録している。
+(rule "default_track_width"
+	(constraint track_width (min 0.2mm))
+	(severity error))
+
 # ========================================================================
 # LPDDR4 (AN5724 Rev4 = docs/pcb/datasheets/an5724.pdf)
 #
@@ -58,6 +71,20 @@
 	(layer In2.Cu)
 	(constraint track_width (min 0.18mm) (opt 0.19mm))
 	(condition "A.NetClass == 'DDR_AC'")
+	(severity error))
+
+# !! 差動ペアはシングルエンドより細い。上の一般ルールより後に書くこと !!
+# 100Ω ペアの片側は SE 55Ω より細くなる (DQS w0.12 / CK w0.15。stackup.md)。
+# 一般ルール (データ 0.125 / AC 0.18) のままだと**ペアが引けない**。
+(rule "ddr_width_dqs_pair"
+	(layer F.Cu)
+	(constraint track_width (min 0.115mm) (opt 0.12mm))
+	(condition "A.NetName == 'DDR_DQS*'")
+	(severity error))
+(rule "ddr_width_ck_pair"
+	(layer In2.Cu)
+	(constraint track_width (min 0.14mm) (opt 0.15mm))
+	(condition "A.NetName == 'DDR_CK_*'")
 	(severity error))
 
 # --- 差動ペア間隔 --------------------------------------------------------
