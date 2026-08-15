@@ -54,11 +54,18 @@
 # 等長テーブル (Examples of DDR memory routing, myST 要ログイン) を入手して
 # U3 のパッドに die length を設定するまで、skew 判定は基板配線長のみ。
 
-# --- データ信号は表層のみ (AN5724 7.1) ----------------------------------
+# --- データ信号は表層が既定。ただし **error ではない** ------------------
+# !! 出典の適用範囲に注意 !!
+# 「must only be routed on the top layer」は **AN5724 7.1 = 32bit 専用**の
+# 規則。本設計は **16bit** で、適用されるのは **7.2** だが、7.2 には層の
+# 制約が無く長さの規則だけが書いてある (Table 3: TFBGA361 は 32bit 非対応)。
+# よって**縛る根拠が無い**ので warning に落とす。表層を既定にする方針自体は
+# 維持する (6.4「最も敏感な信号を表層に」)。
+# 詳細は docs/pcb/status.md 5.7。
 (rule "ddr_data_top_only"
 	(constraint disallow track)
 	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && A.Layer != 'F.Cu'")
-	(severity error))
+	(severity warning))
 
 # --- 線幅 (インピーダンス) ----------------------------------------------
 # BGA コートヤード内は後段の bga_fanout_track が優先される (後勝ち)。
@@ -67,23 +74,30 @@
 	(constraint track_width (min 0.125mm) (opt 0.13mm))
 	(condition "A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1'")
 	(severity error))
-(rule "ddr_width_ac_l3"
-	(layer In2.Cu)
-	(constraint track_width (min 0.18mm) (opt 0.19mm))
+# A/C は **B.Cu (ボトム層)**。L3 ではない。
+# AN5724 7.3「**Except with VFBGA361 and VFBA225**, the PCB bottom layer must
+# be used for A/C distribution」。**TFBGA361 は例外リストに入っていない。**
+# (L3 を指定する 6.5 は節題からして VFBGA361/VFBGA225 専用。誤って引いていた)
+# B.Cu は L5(GND) から 0.1mm の外層なので、値は F.Cu と同じになる
+# (tools/impedance.py: 55Ω -> 0.13mm)。L3 の 0.19mm ではない。
+(rule "ddr_width_ac_bottom"
+	(layer B.Cu)
+	(constraint track_width (min 0.125mm) (opt 0.13mm))
 	(condition "A.NetClass == 'DDR_AC'")
 	(severity error))
 
 # !! 差動ペアはシングルエンドより細い。上の一般ルールより後に書くこと !!
-# 100Ω ペアの片側は SE 55Ω より細くなる (DQS w0.12 / CK w0.15。stackup.md)。
-# 一般ルール (データ 0.125 / AC 0.18) のままだと**ペアが引けない**。
+# 100Ω ペアの片側は SE 55Ω より細くなる (w0.12 gap0.15 で 101Ω。stackup.md)。
+# 一般ルール (0.125mm) のままだと**ペアが引けない**。
+# DQS(F.Cu) と CK(B.Cu) は対称スタックアップなので同じ値になる。
 (rule "ddr_width_dqs_pair"
 	(layer F.Cu)
 	(constraint track_width (min 0.115mm) (opt 0.12mm))
 	(condition "A.NetName == 'DDR_DQS*'")
 	(severity error))
 (rule "ddr_width_ck_pair"
-	(layer In2.Cu)
-	(constraint track_width (min 0.14mm) (opt 0.15mm))
+	(layer B.Cu)
+	(constraint track_width (min 0.115mm) (opt 0.12mm))
 	(condition "A.NetName == 'DDR_CK_*'")
 	(severity error))
 
@@ -96,8 +110,8 @@
 	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && !A.insideCourtyard('U3') && !A.insideCourtyard('U4')")
 	(severity error))
 (rule "ddr_ck_gap"
-	(layer In2.Cu)
-	(constraint diff_pair_gap (min 0.2mm) (opt 0.2mm) (max 0.25mm))
+	(layer B.Cu)
+	(constraint diff_pair_gap (min 0.15mm) (opt 0.15mm) (max 0.2mm))
 	(condition "A.NetClass == 'DDR_AC' && !A.insideCourtyard('U3') && !A.insideCourtyard('U4')")
 	(severity error))
 
@@ -122,7 +136,8 @@
 	(severity warning))
 
 # --- S-3S アイソレーション (AN5724 6.1) ---------------------------------
-# S = 基準面までの誘電体厚。L1: S=0.1 -> 間隔 0.3mm / L3: S=0.2 -> 0.6mm。
+# S = 基準面までの誘電体厚。L1(基準 L2): S=0.1 -> 0.3mm。
+# **B.Cu(基準 L5) も S=0.1 なので 0.3mm**。対称スタックアップなので L1 と同じ。
 # BGA 下は適用外 (後段の bga_fanout_* が優先)。差動ペア内は除外。
 # 「可能な限り守る」規定なので warning とし、配線後に残った箇所は
 # 短いことを目視で確認する。
@@ -131,19 +146,20 @@
 	(constraint clearance (min 0.3mm))
 	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && B.Type == 'Track' && !AB.isCoupledDiffPair()")
 	(severity warning))
-(rule "ddr_s3s_l3"
-	(layer In2.Cu)
-	(constraint clearance (min 0.6mm))
+(rule "ddr_s3s_bottom"
+	(layer B.Cu)
+	(constraint clearance (min 0.3mm))
 	(condition "A.NetClass == 'DDR_AC' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
 	(severity warning))
 
-# --- VDD2_DDR プレーンと A/C 配線の間隔 (In2.Cu) -------------------------
-# L3 の A/C は VDD2_DDR ベタを削って通る。ベタが近いとコプレーナ効果で
-# インピーダンスが下がるので、ギャップ 2h=0.4mm 以上を目安にする
-# (式による値ではなく目安。docs/pcb/routing.md 参照)。
+# --- ベタと A/C 配線の間隔 (B.Cu) ---------------------------------------
+# 配線後に B.Cu へ貼るベタ GND が近いとコプレーナ効果でインピーダンスが
+# 下がるので、ギャップ 2h 以上を目安にする。**B.Cu は h=0.1 なので 0.2mm**
+# (L3 に置いていたときの 0.4mm ではない)。式による値ではなく目安。
+# TODO: F.Cu のデータ配線と表層ベタにも同じ配慮が要る。ベタを貼る前に決める。
 (rule "ddr_ac_zone_gap"
-	(layer In2.Cu)
-	(constraint clearance (min 0.4mm))
+	(layer B.Cu)
+	(constraint clearance (min 0.2mm))
 	(condition "A.NetClass == 'DDR_AC' && B.Type == 'Zone'")
 	(severity warning))
 
