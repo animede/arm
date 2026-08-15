@@ -35,6 +35,16 @@
 	(constraint track_width (min 0.2mm))
 	(severity error))
 
+# --- 全体の最小ビア --------------------------------------------------------
+# 線幅と同じ考え方。**Board Setup の min_via_diameter / min_through_hole_diameter
+# は製造限界 (0.45 / 0.25mm) まで下げてある**ので、設計上の既定値はここで与える。
+# 後段の bga_fanout_via と ddr_via が範囲を限って緩める。
+(rule "default_via"
+	(constraint via_diameter (min 0.5mm))
+	(constraint hole_size (min 0.3mm))
+	(condition "A.Type == 'Via'")
+	(severity error))
+
 # ========================================================================
 # LPDDR4 (AN5724 Rev4 = docs/pcb/datasheets/an5724.pdf)
 #
@@ -72,6 +82,22 @@
 (rule "ddr_width_data_l1"
 	(layer F.Cu)
 	(constraint track_width (min 0.125mm) (opt 0.13mm))
+	(condition "A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1'")
+	(severity error))
+
+# データを内層へ落とす場合の幅 (2026-08-15 追加)。
+# 7.2 (16bit) に層の制約が無いので内層も使えるが、**内層は非対称
+# ストリップラインで、同じ 55Ω でも幅が違う** (tools/impedance.py:
+# h1=0.2 / h2=0.6 で 0.191mm)。表層の 0.13mm をそのまま内層に持って
+# いくと 55Ω にならない。**内層へ逃がすと幅を広く取られる**ことになる。
+(rule "ddr_width_data_inner"
+	(layer In2.Cu)
+	(constraint track_width (min 0.18mm) (opt 0.19mm))
+	(condition "A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1'")
+	(severity error))
+(rule "ddr_width_data_inner2"
+	(layer In3.Cu)
+	(constraint track_width (min 0.18mm) (opt 0.19mm))
 	(condition "A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1'")
 	(severity error))
 # A/C は **B.Cu (ボトム層)**。L3 ではない。
@@ -210,11 +236,39 @@
 	(condition "A.insideCourtyard('U4') || A.insideCourtyard('U50')")
 	(severity error))
 
-# ファンアウトのビアは基板の最小ビア径 (0.5mm) / 最小ドリル (0.3mm) を下回る。
+# ファンアウトのビアは設計上の既定 (default_via 0.5 / 0.3mm) を下回る。
 (rule "bga_fanout_via"
 	(constraint via_diameter (min 0.45mm))
 	(constraint hole_size (min 0.25mm))
 	(condition "A.Type == 'Via' && (A.insideCourtyard('U4') || A.insideCourtyard('U50'))")
+	(severity error))
+
+# U3-U4 間の回廊 (幅 2.65mm) のビアだけクリアランスを緩める (2026-08-15)。
+# **回廊には緩和が一切なかった**ため、ネットクラスの 0.2mm と基板既定の
+# 穴クリアランス 0.25mm が効き、0.45mm ビアでも占有幅 0.85mm になって
+# 並べられなかった。AN5724 6.1 は「メモリや MPU のごく近傍では例外を認める」
+# としており、BGA 間 2.65mm はそこに当たる。値は U3 と同じにして
+# 製造クラスを変えない (docs/pcb/fab.md)。
+#
+# **`enclosedByArea` で書く。`insideArea` は一部重なりで真になるので、
+# 回廊をかすめた長い配線まで board 全域で緩和されてしまう** (status.md 5.4)。
+# ビアは小さいので完全内包で判定でき、緩和の漏れが起きない。
+# エリアの実体は tools/bga_escape_area.py が作る。
+(rule "ddr_channel_via"
+	(constraint clearance (min 0.10mm))
+	(constraint hole_clearance (min 0.15mm))
+	(condition "A.Type == 'Via' && A.enclosedByArea('DDR_CHANNEL')")
+	(severity error))
+
+# DDR は U3-U4 間の回廊でも小径ビアを許す (2026-08-15)。
+# 回廊は幅 2.65mm しかなく、データ 22 本が渡る。0.5mm ビアでは入らない。
+# **製造クラスは変わらない** — U4/U50 のファンアウトで 0.45/0.25mm を
+# 業者に確認済み (docs/pcb/fab.md) なので、同じ値を DDR 全体に広げるだけ。
+# アスペクト比 6.4:1 (板厚 1.6 / ドリル 0.25) も同じ。
+(rule "ddr_via"
+	(constraint via_diameter (min 0.45mm))
+	(constraint hole_size (min 0.25mm))
+	(condition "A.Type == 'Via' && (A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1' || A.NetClass == 'DDR_AC')")
 	(severity error))
 
 # BGA 内のスタブは細くしないとボール間を通せない。

@@ -28,6 +28,16 @@ BOARD = pathlib.Path(__file__).resolve().parent.parent / "arm.kicad_pcb"
 AREA_NAME = "BGA_ESCAPE"
 BGAS = ("U3", "U4", "U50")
 
+# --- U3-U4 間の回廊 (2026-08-15 追加) ------------------------------------
+# BGA の中は bga_fanout_* が緩めているが、**回廊には緩和が無かった**ため
+# ネットクラスの 0.2mm と基板既定の穴クリアランス 0.25mm が効き、
+# 0.45mm ビアでも占有幅 0.85mm になって並べられなかった。
+# AN5724 6.1 は「メモリや MPU のごく近傍では S-3S の例外を認める」としており、
+# 幅 2.65mm の BGA 間はそこに当たる。値は U3 と同じ (0.125 / 0.15mm) にして
+# 製造クラスを変えない (docs/pcb/fab.md)。
+CHANNEL_NAME = "DDR_CHANNEL"
+CHANNEL_BOX = (60.5, 20.0, 64.5, 43.0)   # x0, y0, x1, y1 [mm]
+
 
 def main():
     b = pcbnew.LoadBoard(str(BOARD))
@@ -44,7 +54,8 @@ def main():
         print("見つからない BGA:", missing, file=sys.stderr)
         return 1
 
-    stale = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetZoneName() == AREA_NAME]
+    stale = [z for z in b.Zones() if z.GetIsRuleArea()
+             and z.GetZoneName() in (AREA_NAME, CHANNEL_NAME)]
 
     # --- ここから書き ---
     for z in stale:
@@ -54,11 +65,10 @@ def main():
     for i in range(b.GetCopperLayerCount()):
         cu.addLayer(b.GetEnabledLayers().CuStack()[i])
 
-    for ref in BGAS:
-        left, top, right, bottom = boxes[ref]
+    def add_area(name, left, top, right, bottom, label):
         z = pcbnew.ZONE(b)
         z.SetIsRuleArea(True)
-        z.SetZoneName(AREA_NAME)
+        z.SetZoneName(name)
         z.SetLayerSet(cu)
         # 何も禁止しない。DRC の式から参照するためだけのエリア。
         for setter in ("SetDoNotAllowTracks", "SetDoNotAllowVias", "SetDoNotAllowPads",
@@ -69,13 +79,17 @@ def main():
         o = z.Outline()
         o.NewOutline()
         for x, y in ((left, top), (right, top), (right, bottom), (left, bottom)):
-            o.Append(x, y)
+            o.Append(int(x), int(y))
         b.Add(z)
-        print(f"  {AREA_NAME}  {ref}  "
+        print(f"  {name:12} {label:4} "
               f"({left/1e6:.2f},{top/1e6:.2f})-({right/1e6:.2f},{bottom/1e6:.2f})")
 
+    for ref in BGAS:
+        add_area(AREA_NAME, *boxes[ref], ref)
+    add_area(CHANNEL_NAME, *(v * 1e6 for v in CHANNEL_BOX), "U3-U4")
+
     b.Save(str(BOARD))
-    print(f"古いエリア {len(stale)} 個を置き換えて {len(BGAS)} 個を作成")
+    print(f"古いエリア {len(stale)} 個を置き換えて {len(BGAS) + 1} 個を作成")
     return 0
 
 
