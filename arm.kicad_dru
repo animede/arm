@@ -265,9 +265,17 @@
 # **製造クラスは変わらない** — U4/U50 のファンアウトで 0.45/0.25mm を
 # 業者に確認済み (docs/pcb/fab.md) なので、同じ値を DDR 全体に広げるだけ。
 # アスペクト比 6.4:1 (板厚 1.6 / ドリル 0.25) も同じ。
+# !! クリアランスもここに書く。ddr_channel_via (エリア判定) だけでは足りない !!
+# **対話ルータは「まだ置いていない物」に対してエリア判定を効かせられない**
+# らしく、配置中に表示されるクリアランス円がネットクラスの 0.2mm のままになり、
+# 既存ビアの間に入らない (2026-08-15 の症状)。
+# **ネットクラス条件なら幾何計算が要らないので配置前でも評価できる。**
+# DDR ネットは U3-U4 周辺にしか存在しないので、実質の適用範囲は回廊と同じ。
 (rule "ddr_via"
 	(constraint via_diameter (min 0.45mm))
 	(constraint hole_size (min 0.25mm))
+	(constraint clearance (min 0.10mm))
+	(constraint hole_clearance (min 0.15mm))
 	(condition "A.Type == 'Via' && (A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1' || A.NetClass == 'DDR_AC')")
 	(severity error))
 
