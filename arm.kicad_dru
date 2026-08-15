@@ -167,15 +167,21 @@
 # BGA 下は適用外 (後段の bga_fanout_* が優先)。差動ペア内は除外。
 # 「可能な限り守る」規定なので warning とし、配線後に残った箇所は
 # 短いことを目視で確認する。
+#
+# !! `A.Type == 'Track'` を必ず書く !!
+# S-3S は AN5724 6.1 の**配線同士**の間隔の規定 ("the distance between a
+# trace and its direct neighbor")。これを書かないと **A にビアも入り、
+# DDR のビアが周囲の配線に対して 0.3mm を要求する**。ネットクラスの 0.2mm
+# より大きいので、**対話配線でビアが置けなくなる** (2026-08-15 の症状)。
 (rule "ddr_s3s_l1"
 	(layer F.Cu)
 	(constraint clearance (min 0.3mm))
-	(condition "(A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && B.Type == 'Track' && !AB.isCoupledDiffPair()")
+	(condition "A.Type == 'Track' && (A.NetClass == 'DDR_DATA0' || A.NetClass == 'DDR_DATA1') && B.Type == 'Track' && !AB.isCoupledDiffPair()")
 	(severity warning))
 (rule "ddr_s3s_bottom"
 	(layer B.Cu)
 	(constraint clearance (min 0.3mm))
-	(condition "A.NetClass == 'DDR_AC' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
+	(condition "A.Type == 'Track' && A.NetClass == 'DDR_AC' && B.Type == 'Track' && !AB.isCoupledDiffPair()")
 	(severity warning))
 
 # --- ベタと A/C 配線の間隔 (B.Cu) ---------------------------------------
