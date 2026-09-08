@@ -4,10 +4,11 @@
 **配線しない。** どこからどこへ、どの層に、何 mm 幅で引けばよいかを並べるだけ。
 作業が進んだら走らせ直すと残りが更新される。
 
-**「何が未接続か」は KiCad の DRC を正とする。**
-自前の幾何判定で導通を推定すると外す（配線がパッド中心以外で終端していると
-繋がっていないと誤判定した）。`docs/pcb/routing.md` 5 章の
-「自作の幾何判定を信用せず、DRC を権威として使う」に従う。
+**「何が未接続か」は `tools/netcheck.py` で数える。**
+`kicad-cli pcb drc` の未配線リストは **499 件で打ち切られる**（2026-09-08 に
+判明）。それを正にしていたため **DQ10 / DQ11 など 11 本を「完了」と誤報**した。
+`netcheck.py` は DRC が報告した分を取りこぼさないことを検算済み
+（`--verify`）。
 
 線幅・クリアランスは `.kicad_pro` のネットクラスから読む（推測しない）。
 層と等長は `docs/pcb/routing.md` 6.1（AN5724 Rev4）。
@@ -61,6 +62,7 @@ def main():
     a = ap.parse_args()
 
     drc = json.loads(pathlib.Path(a.drc).read_text()) if a.drc else run_drc(PCB)
+    import netcheck
 
     pro = json.loads(PRO.read_text())
     ncls = {c["name"]: c for c in pro["net_settings"]["classes"]}
