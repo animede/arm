@@ -66,15 +66,17 @@ def analyze(b):
     def tk(x, y, l):
         return ("t", round(x), round(y), l)
 
-    tracks, vias, pads = [], [], []
+    tracks, vias, pads, WID = [], [], [], []
     for t in b.GetTracks():
         if t.GetClass() == "PCB_VIA":
             p = t.GetPosition()
-            vias.append((t.GetNetCode(), p.x, p.y))
+            vias.append((t.GetNetCode(), p.x, p.y,
+                         t.GetWidth(pcbnew.F_Cu) / 2))
         else:
             s, e = t.GetStart(), t.GetEnd()
             tracks.append((t.GetNetCode(), s.x, s.y, e.x, e.y,
                            t.GetLayer(), t.GetLayerName()))
+            WID.append(t.GetWidth())
     for f in b.GetFootprints():
         for p in f.Pads():
             pads.append((p.GetNetCode(), p, f.GetReference(), p.GetPadName(),
@@ -82,20 +84,71 @@ def analyze(b):
 
     for _, x1, y1, x2, y2, l, _ in tracks:
         union(tk(x1, y1, l), tk(x2, y2, l))
-    for _, x, y in vias:
+    # !! ビアも「銅の中に載っていれば繋がる」で判定する !!
+    # 座標一致だけで見ると、14µm ずれて終端した配線を未接続と誤検出する
+    # (2026-09-08 に DQ7 で誤報。パッドは HitTest を使っていたのにビアだけ
+    #  座標一致のままだった)。
+    for _, vx, vy, r in vias:
         for l in cu[1:]:
-            union(tk(x, y, cu[0]), tk(x, y, l))
+            union(tk(vx, vy, cu[0]), tk(vx, vy, l))
+    def closest_on_seg(px, py, x1, y1, x2, y2):
+        """線分上で (px,py) に最も近い点。**端点だけ見ると通過を見落とす。**"""
+        vx, vy = x2 - x1, y2 - y1
+        L = vx * vx + vy * vy
+        s = 0.0 if L == 0 else max(0.0, min(1.0,
+            ((px - x1) * vx + (py - y1) * vy) / L))
+        return x1 + s * vx, y1 + s * vy
+
+    # 配線とビア: **通過も導通する**（端点一致だけでは足りない）
+    for tnc, x1, y1, x2, y2, l, _ in tracks:
+        for vnc, vx, vy, r in vias:
+            if vnc != tnc:
+                continue
+            cxp, cyp = closest_on_seg(vx, vy, x1, y1, x2, y2)
+            if math.hypot(cxp - vx, cyp - vy) <= r:
+                union(tk(x1, y1, l), tk(vx, vy, cu[0]))
+
+    # !! 配線どうしは「銅が重なれば繋がる」!!
+    # 端点の一致だけで見ると、22µm ずれて終端した 0.19mm と 0.12mm の配線を
+    # 未接続と誤検出する（2026-09-08 に DQ5 で誤報）。銅の半径の和より近ければ
+    # 導通している。T 字に突き当てた配線も端点は一致しないので同じ扱いが要る。
+    def seg_dist(ax, ay, bx, by, cx_, cy_, dx_, dy_):
+        def pt(px, py, qx, qy, rx, ry):
+            vx, vy = rx - qx, ry - qy
+            L = vx * vx + vy * vy
+            s = 0.0 if L == 0 else max(0.0, min(1.0,
+                ((px - qx) * vx + (py - qy) * vy) / L))
+            return math.hypot(px - (qx + s * vx), py - (qy + s * vy))
+        return min(pt(ax, ay, cx_, cy_, dx_, dy_), pt(bx, by, cx_, cy_, dx_, dy_),
+                   pt(cx_, cy_, ax, ay, bx, by), pt(dx_, dy_, ax, ay, bx, by))
+
+    bylayer = {}
+    for i, (nc, x1, y1, x2, y2, l, _) in enumerate(tracks):
+        bylayer.setdefault((nc, l), []).append(i)
+    for idxs in bylayer.values():
+        for ii in range(len(idxs)):
+            for jj in range(ii + 1, len(idxs)):
+                a, c = tracks[idxs[ii]], tracks[idxs[jj]]
+                # 幅は板の単位（nm）。GetWidth は tracks に入れていないので
+                # 端点間の距離で近似せず、実幅を使うため再取得する
+                if seg_dist(a[1], a[2], a[3], a[4],
+                            c[1], c[2], c[3], c[4]) <= (WID[idxs[ii]] + WID[idxs[jj]]) / 2:
+                    union(tk(a[1], a[2], a[5]), tk(c[1], c[2], c[5]))
     for nc, pd, ref, name, players in pads:
         pk = ("p", ref, name)
         for l in players:
             union(pk, tk(pd.GetPosition().x, pd.GetPosition().y, l))
+        # 配線とパッド: **通過も導通する**。線分上でパッド中心に最も近い点で
+        # 当たり判定する（端点だけ見ると、パッドの上を素通りする配線を
+        # 未接続と誤検出する。2026-09-08 に CA0 で誤報）。
+        ppos = pd.GetPosition()
         for tnc, x1, y1, x2, y2, l, _ in tracks:
             if tnc != nc or l not in players:
                 continue
-            for x, y in ((x1, y1), (x2, y2)):
-                if pd.HitTest(pcbnew.VECTOR2I(int(x), int(y))):
-                    union(pk, tk(x, y, l))
-        for vnc, x, y in vias:
+            cxp, cyp = closest_on_seg(ppos.x, ppos.y, x1, y1, x2, y2)
+            if pd.HitTest(pcbnew.VECTOR2I(int(cxp), int(cyp))):
+                union(pk, tk(x1, y1, l))
+        for vnc, x, y, r in vias:
             if vnc == nc and pd.HitTest(pcbnew.VECTOR2I(int(x), int(y))):
                 union(pk, tk(x, y, cu[0]))
 
@@ -106,7 +159,7 @@ def analyze(b):
         items.setdefault(nc, []).append(
             (find(("p", ref, name)), f"{ref}.{name}", p.x / 1e6, p.y / 1e6,
              b.GetLayerName(players[0]) if players else "?"))
-    for nc, x, y in vias:
+    for nc, x, y, r in vias:
         items.setdefault(nc, []).append(
             (find(tk(x, y, cu[0])), "ビア", x / 1e6, y / 1e6, "全層"))
     for nc, x1, y1, x2, y2, l, lname in tracks:
