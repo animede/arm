@@ -74,6 +74,26 @@ def main():
                 return cls
         return "Default"
 
+    # --- 基板を読み、uuid から配線の両端を引けるようにする ---
+    # !! DRC が配線について報告する pos は**その線分の始点**で、開放端とは
+    # 限らない !! そのまま使うと「繋ぐ区間」の座標と距離がずれる
+    # (DQ7 で 2.46mm と出たが実際は 1.51mm だった)。
+    # uuid で実物を引いて、相手に近いほうの端点を使う。
+    b = pcbnew.LoadBoard(str(PCB))
+    track_ends = {}
+    for tr in b.GetTracks():
+        if tr.GetClass() == "PCB_TRACK":
+            s, e = tr.GetStart(), tr.GetEnd()
+            track_ends[tr.m_Uuid.AsString()] = ((s.x / 1e6, s.y / 1e6),
+                                                (e.x / 1e6, e.y / 1e6))
+
+    def resolve(it, other):
+        """配線なら「相手に近いほうの端点」を返す。パッド・ビアはそのまま。"""
+        ends = track_ends.get(it.get("uuid"))
+        if not ends:
+            return it["pos"]["x"], it["pos"]["y"]
+        return min(ends, key=lambda q: math.hypot(q[0] - other[0], q[1] - other[1]))
+
     # --- DRC の未接続を「ネット -> 繋ぐべき組」に整理する ---
     gaps = {}
     for v in drc.get("unconnected_items", []):
@@ -96,13 +116,15 @@ def main():
             else:
                 kind = "配線端"
             return f"{kind}[{lay.group(1)}]" if lay else kind
-        p0, p1 = its[0]["pos"], its[1]["pos"]
+        raw1 = (its[1]["pos"]["x"], its[1]["pos"]["y"])
+        q0 = resolve(its[0], raw1)
+        q1 = resolve(its[1], q0)
+        q0 = resolve(its[0], q1)          # 双方が配線のときのために一度戻す
         gaps.setdefault(net, []).append(
-            (label(its[0]), p0["x"], p0["y"], label(its[1]), p1["x"], p1["y"],
-             math.hypot(p0["x"] - p1["x"], p0["y"] - p1["y"])))
+            (label(its[0]), q0[0], q0[1], label(its[1]), q1[0], q1[1],
+             math.hypot(q0[0] - q1[0], q0[1] - q1[1])))
 
     # --- 配線長（等長の目安）--- 長さの合計は幾何判定ではないので pcbnew でよい
-    b = pcbnew.LoadBoard(str(PCB))
     length = {}
     for t in b.GetTracks():
         if t.GetClass() == "PCB_TRACK":
