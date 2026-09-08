@@ -116,7 +116,9 @@ python3 tools/measure.py     # 数値はいつでも測り直せる
 
 ### 5.1 配線（最優先）
 
-**KiCad の対話配線で引く。** 自作ルータでは通らない（`docs/pcb/routing.md` 5 章）。
+**KiCad の対話配線で引く。** 自作ルータでは通らない（`docs/pcb/routing.md` 5 章、
+および下記 5.15）。**残りの一覧は `docs/pcb/ddr-worklist.md`**
+（`python3 tools/ddr_worklist.py --write` で再生成。DRC を正としている）。
 
 順序は DDR → RGMII → DSI/TMDS → USB → その他。
 制約が厳しい順。あとから動かせないものを先に引く。
@@ -489,6 +491,7 @@ if any(...):
 | `tools/dedup_tracks.py` | 同じ経路に重なった配線の削除 | **基板** |
 | `tools/restore_plane.py` | 消えたゾーンを正常な基板から復元 | **基板** |
 | `tools/normalize_bga_vias.py` | BGA 内のビアを仕様寸法に揃える | **基板** |
+| `tools/ddr_worklist.py` | **DDR 手配線のチェックリスト生成** | 読み取り専用 |
 | `tools/bga_escape_area.py` | `BGA_ESCAPE` ルールエリア（DRC の免除に使う） | **基板** |
 | `tools/measure.py` | 判断に使った数値の測り直し | 読み取り専用 |
 | `tools/impedance.py` | DDR 線幅のインピーダンス換算（暫定スタックアップ） | 読み取り専用 |
