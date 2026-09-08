@@ -138,6 +138,52 @@ def main():
                     return False
         return True
 
+    # --- 既存の導通を把握する ------------------------------------------
+    # !! ここが無いと既に繋がっている辺をもう一度引く !!
+    # 2026-08-14 に見つかった「同じ経路に幅違いの配線が 2 本重なる」119 箇所は
+    # これが原因だった (docs/pcb/status.md 5.5)。元の実装には判定らしき if が
+    # あったが本体が `pass` で、何もしていなかった。
+    #
+    # 判定は Union-Find。ノードは (x, y, 層)。
+    #   - 既存配線     : 両端を同じ層で union
+    #   - ビア / スルー: その座標を全層で union (層を跨いで導通する)
+    all_layers = {l for *_, l in segs if l is not None}
+    all_layers |= {l for pts in ends.values() for *_, l in pts if l is not None}
+    all_layers |= {pcbnew.F_Cu, pcbnew.B_Cu}
+
+    def key(x, y, layer):
+        return (round(x, 2), round(y, 2), layer)
+
+    parent = {}
+
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    def union(k1, k2):
+        r1, r2 = find(k1), find(k2)
+        if r1 != r2:
+            parent[r1] = r2
+
+    def link_all_layers(net_x, net_y):
+        """ビアやスルーホールのように層を跨いで導通する点をまとめる。"""
+        ls = sorted(all_layers)
+        for l in ls[1:]:
+            union(key(net_x, net_y, ls[0]), key(net_x, net_y, l))
+
+    for sx1, sy1, sx2, sy2, sn, sl in segs:
+        if sn:
+            union(key(sx1, sy1, sl), key(sx2, sy2, sl))
+    for cx, cy, _, cn, cl in circles:
+        if cn and cl is None:      # cl is None = ビア / スルーホール
+            link_all_layers(cx, cy)
+
+    def connected(u, v, layer):
+        return find(key(u[0], u[1], layer)) == find(key(v[0], v[1], layer))
+
     # --- 対象ネット ---
     targets = []
     for n, pts in ends.items():
@@ -147,7 +193,7 @@ def main():
             continue
         targets.append(n)
 
-    done = fail = 0
+    done = fail = skipped = 0
     per_net = {}
     for net in sorted(targets):
         pts = ends[net]
@@ -165,11 +211,10 @@ def main():
                 rest.remove(v); used.append(v)
                 if d > MAXLEN or d < 0.01:
                     continue
-                # すでに配線があるならスキップ
-                if any(sn == net and sl == layer and
-                       seg_pt(sx1, sy1, sx2, sy2, u[0], u[1]) < 0.05
-                       for sx1, sy1, sx2, sy2, sn, sl in segs):
-                    pass
+                # **すでに導通しているならスキップ**（二重配線の防止）
+                if connected(u, v, layer):
+                    skipped += 1
+                    continue
                 cands = [
                     [u, v],
                     [u, (v[0], u[1]), v],
@@ -197,11 +242,14 @@ def main():
                     b.Add(t)
                     segs.append((ok[i][0], ok[i][1], ok[i + 1][0], ok[i + 1][1],
                                  net, layer))
+                    union(key(ok[i][0], ok[i][1], layer),
+                          key(ok[i + 1][0], ok[i + 1][1], layer))
                 done += 1
                 per_net[net] = per_net.get(net, 0) + 1
 
     print(f"対象ネット {len(targets)} 本")
-    print(f"  引けた辺 **{done}** / 引けなかった辺 {fail}")
+    print(f"  引けた辺 **{done}** / 引けなかった辺 {fail} / "
+          f"既に導通していて飛ばした辺 {skipped}")
     top = sorted(per_net.items(), key=lambda x: -x[1])[:8]
     if top:
         print("  引けた本数の多いネット: "

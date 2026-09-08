@@ -91,10 +91,12 @@ def main():
             # 放熱パッドは tools/thermal_vias.py が担当済み
             if smd and n and len(pads) < 100 and not (w >= 2.0 and h >= 2.0):
                 targets.append((ref, pd, n, x, y, w, h, f.GetLayer()))
+    via_nets = []      # (x, y, net) — 「もう繋がっているか」の判定に使う
     for t in tracks:
         if isinstance(t, pcbnew.PCB_VIA):
             p = t.GetPosition()
             obst.append((mm(p.x), mm(p.y), mm(t.GetWidth()) / 2))
+            via_nets.append((mm(p.x), mm(p.y), t.GetNetname()))
 
     # **ビア禁止のルールエリアを避ける。**
     # microSD (J60) のようにフットプリントがキープアウトを持つ部品がある。
@@ -136,7 +138,7 @@ def main():
         return 2
     print(f"プレーンのあるネット: {sorted(planes)}")
 
-    made = skipped = 0
+    made = skipped = already = 0
     per = {}
     for ref, pd, net, px, py, pw, ph, layer in targets:
         if net not in planes:
@@ -144,10 +146,16 @@ def main():
         if any(x0 <= px <= x1 and y0 <= py <= y1
                for x0, y0, x1, y1 in bga_boxes):
             continue
-        # すでに 1.0mm 以内にビアがあるなら不要
-        if any(math.hypot(px - ox, py - oy) <= MAX_D and orr <= 0.35
-               for ox, oy, orr in obst if (ox, oy) != (px, py)):
-            pass
+        # **すでに同じネットのビアが 1.0mm 以内にあるなら不要**
+        # !! ネットを見ること !! obst はネットを持たないので使えない。
+        # 他ネットのビアが近いだけで飛ばすと、そのパッドは永久に
+        # プレーンへ繋がらない。
+        # (元の実装はここが `pass` で、判定そのものが効いていなかった。
+        #  そのまま再実行すると同じパッドにビアを二重に打つ)
+        if any(vn == net and math.hypot(px - vx, py - vy) <= MAX_D
+               for vx, vy, vn in via_nets):
+            already += 1
+            continue
         best = None
         k = int(MAX_D / STEP)
         for iy in range(-k, k + 1):
@@ -186,6 +194,7 @@ def main():
         v.SetNet(pd.GetNet())
         b.Add(v)
         obst.append((vx, vy, VIA_DIA / 2))
+        via_nets.append((vx, vy, net))
 
         t = pcbnew.PCB_TRACK(b)
         t.SetStart(pcbnew.VECTOR2I_MM(round(px, 3), round(py, 3)))
@@ -197,7 +206,8 @@ def main():
         made += 1
         per[net] = per.get(net, 0) + 1
 
-    print(f"\nビア {made} 本 / 置けなかった {skipped} 個")
+    print(f"\nビア {made} 本 / 置けなかった {skipped} 個 / "
+          f"既にビアがあって不要 {already} 個")
     for n, c in sorted(per.items(), key=lambda x: -x[1]):
         print(f"  {n:<14} {c:>4} 本")
 
